@@ -3,7 +3,7 @@ id: ambiguous-present-readme-intro
 label: unknown
 bucket: ambiguous
 source: thismoon services/present/README.md lines 1-5, commit 7c6002d1f60e (2026-10-07)
-license: BSD-3-Clause (this repository)
+license: BSD-3-Clause (mad01/thismoon)
 generator: ""
 words: 152
 notes: AI-drafted then humanized component README intro (MAD-337/MAD-340), the production traffic the judge sees.

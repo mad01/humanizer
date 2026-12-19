@@ -1,8 +1,8 @@
 package cli
 
 import (
+	"github.com/mad01/humanizer"
 	"github.com/mad01/thismoon/kit/agentdoc/agentcli"
-	"github.com/mad01/thismoon/tools/humanizer"
 )
 
 func init() {

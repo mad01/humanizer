@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/glossary"
+	"github.com/mad01/humanizer/internal/glossary"
 )
 
 // Rule describes a single humanizer detection rule. The fields are

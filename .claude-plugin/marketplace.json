@@ -1,0 +1,14 @@
+{
+  "name": "humanizer",
+  "owner": {
+    "name": "mad01",
+    "url": "https://github.com/mad01"
+  },
+  "plugins": [
+    {
+      "name": "humanizer",
+      "source": "./",
+      "description": "The humanizer skill and MCP server: find and remove signs of AI-generated writing in prose."
+    }
+  ]
+}

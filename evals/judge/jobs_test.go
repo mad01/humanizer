@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/thismoon/kit/evalbatch"
 	"github.com/mad01/thismoon/kit/llm"
 	"github.com/mad01/thismoon/kit/progstatus"
 	"github.com/mad01/thismoon/kit/workflow"
-	"github.com/mad01/thismoon/tools/humanizer/internal/judge"
 )
 
 // The fake backend's verdict and usage block, the same on every exchange.

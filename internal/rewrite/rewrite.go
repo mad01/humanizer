@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/scrub"
+	"github.com/mad01/humanizer/internal/scrub"
 )
 
 // Backend selects how the rewrite is produced.

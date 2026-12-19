@@ -3,7 +3,7 @@ id: ambiguous-csl-readme-intro
 label: unknown
 bucket: ambiguous
 source: thismoon services/csl/README.md lines 1-9, commit 2a9cea106725 (2026-09-30)
-license: BSD-3-Clause (this repository)
+license: BSD-3-Clause (mad01/thismoon)
 generator: ""
 words: 220
 notes: AI-drafted then humanized component README intro plus How it works (MAD-337/MAD-340).

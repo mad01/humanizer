@@ -11,9 +11,6 @@ import (
 	"testing"
 )
 
-// repoRoot is the thismoon checkout, four levels above this package.
-const repoRoot = "../../../.."
-
 func TestParse(t *testing.T) {
 	tests := []struct {
 		name string
@@ -256,6 +253,28 @@ func TestLoad(t *testing.T) {
 	}
 }
 
+// Load walks a tree of several CONTEXT.md files; the merged rule must not
+// depend on walk or map order.
+func TestLoadIsDeterministic(t *testing.T) {
+	first, err := Load(scopedFixture)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := first.Rule("")
+	if !bytes.Contains(want, []byte("swap:")) {
+		t.Fatalf("Rule(\"\") has no swap block:\n%s", want)
+	}
+	for range 5 {
+		again, err := Load(scopedFixture)
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if got := again.Rule(""); !bytes.Equal(got, want) {
+			t.Fatalf("Rule(\"\") differs between loads:\n%s\nwant\n%s", got, want)
+		}
+	}
+}
+
 func TestLoadWithoutGlossary(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "README.md"), "# nothing here\n")
@@ -397,28 +416,5 @@ func TestRepoWarnings(t *testing.T) {
 	want := []string{`x/CONTEXT.md:2: skipped "--force": ` + reasonEdge}
 	if got := repo.Warnings(); !reflect.DeepEqual(got, want) {
 		t.Errorf("Warnings = %q, want %q", got, want)
-	}
-}
-
-// TestLoadRealContextFiles runs the generator over this repo's own
-// CONTEXT.md files: the output is non-empty and byte-identical across runs.
-func TestLoadRealContextFiles(t *testing.T) {
-	if _, err := os.Stat(filepath.Join(repoRoot, "go.mod")); err != nil {
-		t.Skipf("repo root not found: %v", err)
-	}
-	first, err := Load(repoRoot)
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	rule := first.Rule("")
-	if !bytes.Contains(rule, []byte("swap:\n  '")) {
-		t.Fatalf("Rule produced no substitutions:\n%s", rule)
-	}
-	second, err := Load(repoRoot)
-	if err != nil {
-		t.Fatalf("Load second run: %v", err)
-	}
-	if !bytes.Equal(rule, second.Rule("")) {
-		t.Error("Rule output differs between two runs")
 	}
 }

@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/thismoon/kit/evalbatch"
-	"github.com/mad01/thismoon/tools/humanizer/internal/judge"
 )
 
 // batchDef is the batch's fingerprint, which kit/evalbatch saves as the

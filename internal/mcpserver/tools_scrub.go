@@ -7,7 +7,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/scrub"
+	"github.com/mad01/humanizer/internal/scrub"
 )
 
 type lintInput struct {

@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/rules"
+	"github.com/mad01/humanizer/internal/rules"
 )
 
 var rulesCmd = &cobra.Command{

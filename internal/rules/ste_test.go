@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/glossary"
+	"github.com/mad01/humanizer/internal/glossary"
 )
 
 const (
@@ -24,8 +24,9 @@ const (
 	// scopedRepo is a two-context fixture tree: a root glossary plus alpha/
 	// and beta/ glossaries that apply only below their own directories.
 	scopedRepo = "../../testdata/ste/scoped"
-	// repoRoot is the thismoon checkout, four levels above this package.
-	repoRoot = "../../../.."
+	// steFixtures holds both fixture trees, so a walk from it finds every
+	// fixture CONTEXT.md: four glossaries in three directories.
+	steFixtures = "../../testdata/ste"
 )
 
 func TestParseProfile(t *testing.T) {
@@ -268,13 +269,29 @@ func TestBriefFixtures(t *testing.T) {
 	})
 }
 
-// TestRealRepoGlossaryLoads runs the glossary generated from this repo's own
-// CONTEXT.md files through vale. It asserts only that vale accepts the rule:
-// the finding count depends on what the glossaries ban.
-func TestRealRepoGlossaryLoads(t *testing.T) {
+// TestMergedGlossaryLoads runs one rule built from every fixture glossary
+// through vale, as text with no location gets in a repo with several
+// CONTEXT.md files. vale must accept the merged rule, and a synonym from each
+// file must still fire, so no file's entries are lost in the merge.
+func TestMergedGlossaryLoads(t *testing.T) {
 	requireVale(t)
-	gloss := repoGlossary(t, repoRoot, "")
-	detectFixture(t, cleanBrief, DetectOptions{Profile: ProfileProcedure, Glossary: gloss})
+	gloss := repoGlossary(t, steFixtures, "")
+	const text = "Delete the manifest. Open the slideshow. Ask the runner.\n"
+	got := detectText(t, text, DetectOptions{
+		Profile:  ProfileDescription,
+		Glossary: gloss,
+		Rules:    []string{glossaryRuleID},
+	})
+	var matches []string
+	for _, f := range got {
+		matches = append(matches, f.Match)
+	}
+	// Delete from repo/, manifest from the scoped root, slideshow from alpha/,
+	// runner from beta/.
+	want := []string{"Delete", "manifest", "slideshow", "runner"}
+	if !slices.Equal(matches, want) {
+		t.Errorf("glossary hits = %q, want %q", matches, want)
+	}
 }
 
 // TestIngFormExceptionsIgnoreCase keeps a capitalized exception quiet at the

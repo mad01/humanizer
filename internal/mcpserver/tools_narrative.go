@@ -5,7 +5,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/narrative"
+	"github.com/mad01/humanizer/internal/narrative"
 )
 
 type narrativeRubricInput struct{}

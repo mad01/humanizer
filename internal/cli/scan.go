@@ -9,10 +9,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/mad01/humanizer/internal/goscan"
+	"github.com/mad01/humanizer/internal/judge"
+	"github.com/mad01/humanizer/internal/rules"
 	"github.com/mad01/thismoon/kit/llm"
-	"github.com/mad01/thismoon/tools/humanizer/internal/goscan"
-	"github.com/mad01/thismoon/tools/humanizer/internal/judge"
-	"github.com/mad01/thismoon/tools/humanizer/internal/rules"
 )
 
 var (

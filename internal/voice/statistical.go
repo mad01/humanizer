@@ -9,7 +9,7 @@ import (
 // StatFinding is a single statistical AI-writing signal. Unlike a Vale
 // Finding it has no line/column; the signal is a property of the whole
 // sample, not a span. The fields it shares with a Vale Finding keep the
-// same JSON names (docs/adr/0057).
+// same JSON names (docs/adr/0001).
 type StatFinding struct {
 	RuleID    string  `json:"rule_id"`
 	Name      string  `json:"rule_name"`

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/cli"
+	"github.com/mad01/humanizer/internal/cli"
 )
 
 func main() {

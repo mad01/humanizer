@@ -41,10 +41,10 @@ both ship in one tool.
 The style pack is embedded in the tool and extracted to a cache directory
 on first use, so installing the component is enough. There's no separate
 style download or vale configuration to manage. Everything runs offline, which
-makes the MCP server cheap to sandbox. The consuming repo's registration
-wrapper denies all network and nearly all home-directory access, and that
-wiring stays machine-private per the two-layer recipe split
-(docs/adr/0006).
+makes the MCP server cheap to sandbox. The sandbox it runs in denies
+nearly all home-directory access and all network but the judge's backend
+host. Its settings stay machine-private per the two-layer recipe split
+([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)).
 
 ## Non-goals
 

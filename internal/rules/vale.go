@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/humanizer"
 	"github.com/mad01/thismoon/kit/agentdoc"
-	"github.com/mad01/thismoon/tools/humanizer"
 )
 
 // defaultValeTimeout bounds a single vale invocation. The MCP SDK does

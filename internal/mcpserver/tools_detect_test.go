@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/rules"
+	"github.com/mad01/humanizer/internal/rules"
 )
 
 func TestDetectFileError(t *testing.T) {
