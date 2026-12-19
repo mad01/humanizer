@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/mad01/humanizer/compare/v0.23.0...v0.24.0) (2026-12-19)
+
+
+### Features
+
+* build, test and release from this repo ([#1](https://github.com/mad01/humanizer/issues/1)) ([a5bb238](https://github.com/mad01/humanizer/commit/a5bb23817a8a2c41469d10e9e563e118727c91c0))
+
 ## [0.23.0](https://github.com/mad01/thismoon/compare/humanizer/v0.22.0...humanizer/v0.23.0) (2026-12-18)
 
 
