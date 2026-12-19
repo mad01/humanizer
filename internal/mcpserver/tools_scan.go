@@ -10,8 +10,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/goscan"
-	"github.com/mad01/thismoon/tools/humanizer/internal/rules"
+	"github.com/mad01/humanizer/internal/goscan"
+	"github.com/mad01/humanizer/internal/rules"
 )
 
 type scanGoInput struct {
@@ -35,7 +35,7 @@ type scanGoFile struct {
 	Blocks []scanGoBlock `json:"blocks"`
 	// Detection is set when the caller asked for detect. It reuses
 	// detectOutput, the shape humanizer_detect and humanizer_detect_file
-	// return (docs/adr/0057).
+	// return (docs/adr/0001).
 	Detection *detectOutput `json:"detection,omitempty"`
 }
 
@@ -129,7 +129,7 @@ func detectBlocks(ctx context.Context, blocks []goscan.Block) ([]rules.Finding, 
 // scanGoPathError turns a sandbox permission denial into a structured error
 // like detectFileError's, without use_instead: Go extraction needs a real
 // path, so there is no text fallback over MCP and the hint names the CLI
-// (docs/adr/0028).
+// (thismoon ADR-0028).
 func scanGoPathError(err error, path string) error {
 	if !errors.Is(err, fs.ErrPermission) {
 		return err

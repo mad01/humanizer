@@ -127,7 +127,9 @@ functions as the CLI. When the consuming repo registers the server it
 runs under an srt sandbox (`~/.config/srt/humanizer.json`, launched through
 `srt-run`): no network, and `humanizer_detect_file`/`humanizer_scan_go`
 read only prose and Go files under the settings' `allowRead` roots. The
-sandbox is the consuming repo's wiring (docs/adr/0006), not this code.
+sandbox settings are the consuming repo's wiring
+([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)),
+not this code.
 
 Runtime dependency: `vale` must be on `$PATH` for span detection;
 `humanizer_status` reports whether it is installed. The statistical, voice,

@@ -5,7 +5,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/rules"
+	"github.com/mad01/humanizer/internal/rules"
 )
 
 type statusInput struct{}

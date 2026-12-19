@@ -27,10 +27,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/thismoon/kit/evalbatch"
 	"github.com/mad01/thismoon/kit/llm"
 	"github.com/mad01/thismoon/kit/progstatus"
-	"github.com/mad01/thismoon/tools/humanizer/internal/judge"
 )
 
 // runIDLayout names a run by when its first invocation started.

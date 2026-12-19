@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/thismoon/kit/evalbatch"
 	"github.com/mad01/thismoon/kit/llm"
-	"github.com/mad01/thismoon/tools/humanizer/internal/judge"
 )
 
 // batch is one selection's jobs, asked as a kit/evalbatch batch in the run

@@ -2,7 +2,7 @@ package rules
 
 // Summary aggregates detect findings: a total plus per-severity,
 // per-category, and per-rule counts. The CLI --json output and the MCP
-// tools share this type (docs/adr/0057).
+// tools share this type (docs/adr/0001).
 type Summary struct {
 	Total      int            `json:"total"`
 	BySeverity map[string]int `json:"by_severity"`

@@ -11,7 +11,7 @@ the rubric, or the confidence bands.
 ## Running it
 
 ```
-cd tools/humanizer
+cd humanizer                         # the repo root
 source ~/.secrets.sh                 # exports OPENROUTER_API_KEY
 go run ./evals/judge -list           # the sign-off document, no network
 go run ./evals/judge -oracle         # grading sanity check, must score 100%

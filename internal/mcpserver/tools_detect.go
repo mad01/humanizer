@@ -11,8 +11,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/glossary"
-	"github.com/mad01/thismoon/tools/humanizer/internal/rules"
+	"github.com/mad01/humanizer/internal/glossary"
+	"github.com/mad01/humanizer/internal/rules"
 )
 
 type detectInput struct {
@@ -171,7 +171,7 @@ func handleDetectFile(
 }
 
 // detectFileError turns a sandbox permission denial into a structured error
-// whose use_instead field names humanizer_detect (docs/adr/0028). Outside
+// whose use_instead field names humanizer_detect (thismoon ADR-0028). Outside
 // the readable roots a denied path's siblings are denied too, so the hint
 // says to switch tools, not retry with the next file from the same
 // directory.
@@ -205,7 +205,7 @@ func steCLIForm(profile rules.Profile, in detectInput) string {
 
 // repoGlossaryError turns a sandbox denial on the repo walk into a
 // structured error whose use_instead field names cliForm, the CLI command
-// (docs/adr/0028).
+// (thismoon ADR-0028).
 func repoGlossaryError(err error, repo, cliForm string) error {
 	if !errors.Is(err, fs.ErrPermission) {
 		return err

@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/scrub"
+	"github.com/mad01/humanizer/internal/scrub"
 )
 
 var (

@@ -63,6 +63,36 @@ To re-sign after a manual copy:
 make resign BIN=~/code/bin/humanizer
 ```
 
+### From a release
+
+Each release, tagged `vX.Y.Z`, carries the binary as `humanizer_vX.Y.Z_darwin_arm64.tar.gz`, the MCP bundle `humanizer_vX.Y.Z_darwin_arm64.mcpb`, a `checksums.txt` over both, and `checksums.txt.bundle`, a keyless cosign signature of the checksums. Verify a download before you unpack it:
+
+```sh
+cosign verify-blob \
+  --bundle checksums.txt.bundle \
+  --certificate-identity-regexp '^https://github.com/mad01/humanizer/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  checksums.txt
+shasum -a 256 -c checksums.txt --ignore-missing
+```
+
+The first command proves that this repo's release workflow wrote `checksums.txt`. The second proves that your download matches it. Releases up to 0.23.0 came from the [thismoon](https://github.com/mad01/thismoon) repo, tagged `humanizer/vX.Y.Z`.
+
+### Claude Code plugin
+
+```
+/plugin install humanizer --marketplace mad01/humanizer
+```
+
+On a Claude Code version without `--marketplace`, add the marketplace first:
+
+```
+/plugin marketplace add mad01/humanizer
+/plugin install humanizer@humanizer
+```
+
+The plugin adds the humanizer skill and registers the MCP server. It does not carry the binary: install `humanizer` first (above) and keep it on `PATH`, since the plugin starts the server as `humanizer mcp`.
+
 ### Dependencies
 
 `vale` must be on `$PATH`. Install it with [mise](https://mise.jdx.dev):
@@ -317,7 +347,7 @@ An MCP host such as Claude Code launches this; don't run it by hand in normal us
 claude mcp add --scope user humanizer -- humanizer mcp
 ```
 
-On a ralph-managed machine, skip the manual command: MCP registration is machine-private wiring that ships from the consuming repo's companion recipe (`docs/adr/0006` at the repo root).
+On a ralph-managed machine, skip the manual command: MCP registration is machine-private wiring that ships from the consuming repo's companion recipe ([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)).
 
 The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and communicates over stdio. It exposes fourteen tools:
 
@@ -379,7 +409,7 @@ The style pack extracts to `~/.cache/humanizer/vale` on first use. To override t
 | `internal/rewrite/` | Rewrite prompt builder, candidate selection, and the hardened HTTP backends. |
 | consuming repo's `~/.config/srt/humanizer.json` | srt settings for the MCP server's sandbox (machine-private wiring, kept beside the MCP registration). |
 
-Package path: `github.com/mad01/thismoon/tools/humanizer`, part of the monorepo module; it has no go.mod of its own.
+Module path: `github.com/mad01/humanizer`. The shared `kit/` and `buildinfo` packages come from the `github.com/mad01/thismoon` module.
 
 ## Develop
 

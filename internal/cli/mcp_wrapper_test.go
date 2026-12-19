@@ -12,8 +12,8 @@ import (
 
 const (
 	// mcpWrapperPath is the launcher an MCP host starts `humanizer mcp`
-	// through, in the thismoon checkout four levels above this package.
-	mcpWrapperPath = "../../../../recipes/humanizer/humanizer-mcp-sandbox.sh"
+	// through, in this repo's recipe.
+	mcpWrapperPath = "../../recipes/humanizer/humanizer-mcp-sandbox.sh"
 	// judgeModelEnv is the model override internal/judge reads on top of
 	// kit/llm's provider variables.
 	judgeModelEnv = "HUMANIZER_MODEL"

@@ -117,7 +117,7 @@ func Prompt() string {
 }
 
 // Rubric is the payload both `humanizer narrative --json` and the
-// humanizer_narrative_rubric MCP tool serve (docs/adr/0057).
+// humanizer_narrative_rubric MCP tool serve (docs/adr/0001).
 type Rubric struct {
 	Features []Feature `json:"features"`
 	Total    int       `json:"total"`

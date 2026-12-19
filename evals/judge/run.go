@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/thismoon/kit/llm"
-	"github.com/mad01/thismoon/tools/humanizer/internal/judge"
 )
 
 const (

@@ -5,8 +5,8 @@ package mcpserver
 import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/mad01/humanizer"
 	"github.com/mad01/thismoon/kit/agentdoc"
-	"github.com/mad01/thismoon/tools/humanizer"
 )
 
 // Name is the MCP server name advertised during the initialize handshake.

@@ -7,7 +7,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/voice"
+	"github.com/mad01/humanizer/internal/voice"
 )
 
 type voiceProfileInput struct {

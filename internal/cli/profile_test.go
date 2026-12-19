@@ -12,8 +12,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/mad01/humanizer/internal/mcpserver"
 	"github.com/mad01/thismoon/kit/cobratest"
-	"github.com/mad01/thismoon/tools/humanizer/internal/mcpserver"
 )
 
 const (
@@ -50,7 +50,7 @@ func TestProfileCmdLayoutLine(t *testing.T) {
 	}
 }
 
-// TestProfileCmdJSONMatchesMCP holds docs/adr/0057 for the markdown mode:
+// TestProfileCmdJSONMatchesMCP holds docs/adr/0001 for the markdown mode:
 // the CLI --json object and the MCP tool result are the same object.
 func TestProfileCmdJSONMatchesMCP(t *testing.T) {
 	draft := readText(t, structuredPost)

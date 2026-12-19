@@ -3,7 +3,7 @@ id: ambiguous-skill-rewrite
 label: unknown
 bucket: ambiguous
 source: thismoon tools/humanizer/testdata/human_sample.md, commit ca191d22ae54 (2026-07-07)
-license: BSD-3-Clause (this repository)
+license: BSD-3-Clause (mad01/thismoon)
 generator: ""
 words: 117
 notes: Verbatim copy of the human_sample fixture. It is Claude's humanized rewrite of the worked example in skills/humanizer/SKILL.md, so its provenance is AI despite the file name.

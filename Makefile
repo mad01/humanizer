@@ -2,10 +2,12 @@ BIN      ?= humanizer
 PREFIX   ?= $(HOME)/code/bin
 DEST     := $(PREFIX)/$(BIN)
 
-COMPONENT := humanizer
-include ../../buildinfo.mk
+include buildinfo.mk
 
-.PHONY: build install resign clean test tidy fmt lint
+# Shell tests for the recipe helpers, such as recipes/lib/provider-env-test.sh.
+RECIPE_TESTS := $(wildcard recipes/*/*-test.sh)
+
+.PHONY: build install resign clean test test-recipes sandbox-verify tidy fmt lint
 
 build:
 	go build -ldflags "$(BUILDINFO_LDFLAGS)" -o $(BIN) ./cmd/humanizer
@@ -28,8 +30,18 @@ resign:
 		fi; \
 	fi
 
-test:
+test: test-recipes
 	go test ./...
+
+test-recipes:
+	@for t in $(RECIPE_TESTS); do bash "$$t" || exit 1; done
+
+# The example sandbox settings must still render from their access manifest.
+# srtspec is a thismoon tool; run it at the thismoon version go.mod pins.
+THISMOON_VERSION = $(shell go list -m -f '{{.Version}}' github.com/mad01/thismoon)
+
+sandbox-verify:
+	go run github.com/mad01/thismoon/tools/srtspec/cmd/srtspec@$(THISMOON_VERSION) verify examples/dotfiles
 
 tidy:
 	go mod tidy

@@ -48,8 +48,8 @@ MCP tools absent entirely: registration is machine-private wiring that lives
 outside this component, so a session may simply not have the server
 registered. On macOS a killed server is the other cause: taskgated kills a
 signed binary whose provenance xattr no longer matches, which presents as
-the stdio server dying at launch. Reinstall from the thismoon checkout
-(`make install` in tools/humanizer strips the xattr and re-signs), then
+the stdio server dying at launch. Reinstall from the humanizer checkout
+(`make install` at the repo root strips the xattr and re-signs), then
 restart the session.
 
 Detect fails while other tools work: the `vale` binary is missing from

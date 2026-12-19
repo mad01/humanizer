@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mad01/humanizer/internal/glossary"
 	"github.com/mad01/thismoon/kit/cobratest"
-	"github.com/mad01/thismoon/tools/humanizer/internal/glossary"
 )
 
 const (
@@ -20,8 +20,6 @@ const (
 	// steScopedRepo is a two-context fixture tree: a root glossary plus
 	// alpha/ and beta/ glossaries that apply only below their directories.
 	steScopedRepo = "../../testdata/ste/scoped"
-	// steRepoRoot is the thismoon checkout, four levels above this package.
-	steRepoRoot = "../../../.."
 )
 
 // runSTECmd executes `humanizer ste` with args from default flags and returns
@@ -241,20 +239,24 @@ func TestSTECmdScopesGlossaryByFile(t *testing.T) {
 }
 
 // TestSTEGlossaryCmdPathIsRepoRelative checks that a relative --path names a
-// location under --repo, not under the working directory: the services/present
-// scope of this repo gives the present and root glossaries from any cwd.
+// location under --repo, not under the working directory: the alpha scope of
+// the fixture tree gives the alpha and root glossaries from any cwd. Read
+// against the cwd, alpha would name a path outside the tree (every glossary)
+// or beta/alpha (the beta and root glossaries), so either cwd catches the bug.
 func TestSTEGlossaryCmdPathIsRepoRelative(t *testing.T) {
-	root, err := filepath.Abs(steRepoRoot)
+	root, err := filepath.Abs(steScopedRepo)
 	if err != nil {
-		t.Fatalf("resolve repo root: %v", err)
+		t.Fatalf("resolve fixture root: %v", err)
 	}
 	repo, err := glossary.Load(root)
 	if err != nil {
-		t.Fatalf("load repo glossaries: %v", err)
+		t.Fatalf("load fixture glossaries: %v", err)
 	}
-	want := repo.Rule("services/present")
-	if bytes.Equal(want, repo.Rule(".")) || bytes.Equal(want, repo.Rule("")) {
-		t.Fatal("services/present rule should differ from the root-only and every-context rules")
+	want := repo.Rule("alpha")
+	for _, other := range []string{".", "", "beta/alpha"} {
+		if bytes.Equal(want, repo.Rule(other)) {
+			t.Fatalf("alpha rule should differ from the rule at %q", other)
+		}
 	}
 	tests := []struct {
 		name     string
@@ -262,18 +264,14 @@ func TestSTEGlossaryCmdPathIsRepoRelative(t *testing.T) {
 		repoFlag string
 	}{
 		{name: "cwd outside the repo", cwd: t.TempDir(), repoFlag: root},
-		{
-			name:     "cwd in a repo subdirectory",
-			cwd:      filepath.Join(root, "tools", "humanizer"),
-			repoFlag: filepath.Join("..", ".."),
-		},
+		{name: "cwd in a repo subdirectory", cwd: filepath.Join(root, "beta"), repoFlag: ".."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Chdir(tt.cwd)
 			file := filepath.Join(t.TempDir(), "Glossary.yml")
 			out, code, err := runSTECmd(
-				t, "glossary", "--repo", tt.repoFlag, "--path", "services/present", "-o", file,
+				t, "glossary", "--repo", tt.repoFlag, "--path", "alpha", "-o", file,
 			)
 			if err != nil || code != 0 {
 				t.Fatalf("glossary --path: exit %d, err %v\n%s", code, err, out)
@@ -283,7 +281,7 @@ func TestSTEGlossaryCmdPathIsRepoRelative(t *testing.T) {
 				t.Fatalf("read rule: %v", err)
 			}
 			if !bytes.Equal(got, want) {
-				t.Errorf("rule from %s is not the services/present rule:\n%s", tt.cwd, got)
+				t.Errorf("rule from %s is not the alpha rule:\n%s", tt.cwd, got)
 			}
 		})
 	}

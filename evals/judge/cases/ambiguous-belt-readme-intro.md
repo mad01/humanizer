@@ -3,7 +3,7 @@ id: ambiguous-belt-readme-intro
 label: unknown
 bucket: ambiguous
 source: thismoon tools/belt/README.md lines 1-12, commit 358ca407e409 (2026-10-06)
-license: BSD-3-Clause (this repository)
+license: BSD-3-Clause (mad01/thismoon)
 generator: ""
 words: 168
 notes: AI-drafted then humanized README intro with a bold lead-in two-item list (MAD-337/MAD-340).

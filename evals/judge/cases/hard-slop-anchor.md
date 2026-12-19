@@ -3,7 +3,7 @@ id: hard-slop-anchor
 label: likely_ai
 bucket: hard
 source: thismoon tools/humanizer/testdata/ai_sample.md, commit ca191d22ae54 (2026-07-07)
-license: BSD-3-Clause (this repository)
+license: BSD-3-Clause (mad01/thismoon)
 generator: ""
 words: 241
 notes: Verbatim copy of the humanizer slop fixture, dense with every classic tell including the chat preamble; any judge must call it likely_ai.

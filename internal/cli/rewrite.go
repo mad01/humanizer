@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/rewrite"
+	"github.com/mad01/humanizer/internal/rewrite"
 )
 
 var (
@@ -76,7 +76,7 @@ func init() {
 	rewriteCmd.Flags().
 		BoolVar(&rewriteJSON, "json-stats", false, "emit the info block as JSON on stderr")
 	// No --api-key flag: the key comes from WATERMARKS_REWRITE_API_KEY only
-	// (docs/adr/0011).
+	// (thismoon ADR-0011).
 	rootCmd.AddCommand(rewriteCmd)
 }
 

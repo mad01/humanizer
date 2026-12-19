@@ -93,7 +93,7 @@ func (o Options) recursive() bool {
 // .pb.go name or a "Code generated ... DO NOT EDIT." header). Test files
 // are included: they carry prose too. Files with no prose are left out of
 // the result. A root directory that cannot be listed is an error, not an
-// empty result (docs/adr/0028); an unreadable subdirectory is skipped.
+// empty result (thismoon ADR-0028); an unreadable subdirectory is skipped.
 func Scan(path string, opts Options) ([]File, error) {
 	info, err := os.Stat(path)
 	if err != nil {

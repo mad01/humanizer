@@ -7,7 +7,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/mad01/thismoon/tools/humanizer/internal/rewrite"
+	"github.com/mad01/humanizer/internal/rewrite"
 )
 
 type rewriteInput struct {
