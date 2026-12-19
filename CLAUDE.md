@@ -25,6 +25,7 @@ humanizer/
   testdata/          - fixture files for tests (ai_sample.md, human_sample.md; layout/ holds two real blog posts for the markdown layout counts)
   evals/judge/       - judge eval: runner, labeled cases/, committed results/, README; runs/ is gitignored
   docs/adr/          - decision records for this repo (see Decision records)
+  docs/releasing.md  - how releases are cut, signed and verified; the repo settings they need
   go.mod             - module github.com/mad01/humanizer; kit/ and buildinfo come from the github.com/mad01/thismoon module
   Makefile           - build, install, test (runs test-recipes first), lint; includes buildinfo.mk for the version ldflags
 ```
