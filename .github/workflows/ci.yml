@@ -38,8 +38,25 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      # The runner has no vale on PATH, so the tests that run the style pack
-      # through vale skip (requireVale) and the rest run.
+      # The tests that run the style pack through vale skip when vale is not
+      # on PATH, so the runner gets a pinned release build: the version
+      # CLAUDE.md says the pack is validated against. The archive must match
+      # the checksum from that release's checksums file. To move to a new
+      # version, change both values together.
+      - name: Install vale
+        env:
+          VALE_VERSION: "3.23.0"
+          VALE_SHA256: cc35445a45186b8f0b01e11c01359694cf941e72cf6ab0fc44774f0e54c9d5fc
+        run: |
+          archive="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/${archive}"
+          echo "${VALE_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/vale"
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}/vale" vale
+          echo "${RUNNER_TEMP}/vale" >> "$GITHUB_PATH"
+          "${RUNNER_TEMP}/vale/vale" --version
+
       - name: Test
         run: go test ./...
 
