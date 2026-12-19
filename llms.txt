@@ -11,6 +11,7 @@ One Go module, `github.com/mad01/humanizer`, under the MIT license. The binary p
 - [Configuration](https://raw.githubusercontent.com/mad01/humanizer/main/config.md): every flag and environment variable, and the style pack cache location
 - [Architecture](https://raw.githubusercontent.com/mad01/humanizer/main/architecture.md): the package structure, the data flow from input to findings, storage and interfaces
 - [Why](https://raw.githubusercontent.com/mad01/humanizer/main/why.md): the problem humanizer solves, why it is a tool of its own, and its non-goals
+- [Releasing](https://raw.githubusercontent.com/mad01/humanizer/main/docs/releasing.md): how a release is cut, what it carries, how to verify a download, and the repo settings the workflows need
 
 ## Skills
 
