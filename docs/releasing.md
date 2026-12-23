@@ -66,7 +66,7 @@ The workflows depend on this repo configuration:
 - Squash and rebase merges only: merge commits are off, in the repo settings and in the `main` ruleset.
 - `ci-ok` is the one required check on `main`. It fails when any CI job fails, so the ruleset names it and nothing else.
 - Actions are limited to GitHub-owned and verified actions plus `golangci/golangci-lint-action`, `googleapis/release-please-action` and `sigstore/cosign-installer`, each pinned to a full commit SHA. A new third-party action needs a new entry in that list.
-- Two release secrets under Settings, Secrets and variables, Actions: `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`. release-please runs on a token minted per run from a GitHub App, not on `GITHUB_TOKEN`. The default token cannot open PRs without a repo-wide Actions toggle, and PRs it opens never run `ci.yml`. The minted token expires within the hour.
+- Two release secrets in the `release` environment (Settings, Environments): `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`. The environment runs from `main` only, so a workflow on another branch cannot read the key. release-please runs on a token minted per run from a GitHub App, not on `GITHUB_TOKEN`. The default token cannot open PRs without a repo-wide Actions toggle, and PRs it opens never run `ci.yml`. The minted token expires within the hour.
 - Dependabot security updates on: `.github/dependabot.yml` turns version updates off, so security updates are the only PRs it opens.
 - Private vulnerability reporting on: `SECURITY.md` sends reports there.
 
@@ -76,7 +76,7 @@ To set up the App (again, if it is ever lost):
 2. Give it repository permissions Contents, Pull requests and Issues, all read-write. Issues is for release-please's labels.
 3. Note the App ID and generate a private key (a `.pem` file).
 4. Install the App on this repo.
-5. Store the App ID as `RELEASE_APP_ID` and the whole `.pem`, `BEGIN` and `END` lines included, as `RELEASE_APP_PRIVATE_KEY`.
+5. Store the App ID as `RELEASE_APP_ID` and the whole `.pem`, `BEGIN` and `END` lines included, as `RELEASE_APP_PRIVATE_KEY`. Both are secrets of the `release` environment, not of the repo.
 
 ## Where release-please started
 
