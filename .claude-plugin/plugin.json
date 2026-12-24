@@ -1,6 +1,6 @@
 {
   "name": "humanizer",
-  "version": "0.24.0",
+  "version": "0.24.1",
   "description": "Find and remove signs of AI-generated writing in prose. Ships the humanizer skill and registers the humanizer MCP server; the humanizer binary must be installed and on PATH.",
   "author": {
     "name": "mad01",
