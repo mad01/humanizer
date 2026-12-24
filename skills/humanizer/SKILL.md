@@ -106,7 +106,7 @@ When given text to humanize:
 6. **Preserve meaning** - Keep the core message intact
 7. **Maintain voice** - Match the intended tone; when a sample is present, close the biggest voice-diff deltas.
 8. **Add soul where the text type wants it** - Don't just remove bad patterns. Use the voice Voice Calibration sets: the sample's, or the text type's register (step 3) when there is no sample.
-9. **Do a final anti-AI pass**: Re-run `humanizer_detect` and `humanizer_detect_statistical` on the rewrite, and re-run `humanizer_judge` if you used it. Any remaining findings or AI verdicts get another pass. Then prompt: "What makes the below so obviously AI generated?" Answer briefly with remaining tells, then prompt: "Now make it not obviously AI generated." and revise.
+9. **Do a final anti-AI pass**: Re-run `humanizer_detect` and `humanizer_detect_statistical` on the rewrite, and re-run `humanizer_judge` if you used it. Any remaining findings or AI verdicts get another pass. Then read the rewrite once as a whole and fix what the tools can't see: evenly paced paragraphs, a slogan for a closing line, names or citations that have no source.
 
 
 ## Voice Calibration (Optional)
@@ -545,11 +545,7 @@ Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as
 
 ## Output Format
 
-Provide:
-1. Draft rewrite
-2. "What makes the below so obviously AI generated?" (brief bullets)
-3. Final rewrite
-4. A brief summary of changes made (optional, if helpful)
+Provide the final rewrite. Add a brief summary of the changes when it helps the user.
 
 
 ## Full Example
@@ -571,23 +567,7 @@ Provide:
 >
 > In conclusion, the future looks bright. Exciting times lie ahead as we continue this journey toward excellence. Let me know if you'd like me to expand on any section!
 
-**Draft rewrite:**
-> AI coding assistants speed up some tasks. In a 2024 study by Google, developers using Codex completed simple functions 55% faster than a control group, but showed no improvement on debugging or architectural decisions.
->
-> The tools are good at boilerplate: config files, test scaffolding, repetitive refactors. They are bad at knowing when they are wrong. I have mass-accepted suggestions that compiled, passed lint, and still did the wrong thing because I stopped paying attention.
->
-> Mira, an engineer at a fintech startup I interviewed, said she uses Copilot "like autocomplete for boring code" but reviews every line before committing. Jake, a senior dev at a larger company, disabled it after it kept suggesting patterns from a deprecated internal library.
->
-> The productivity claims are hard to verify. GitHub says Copilot users "accept 30% of suggestions," but acceptance is not correctness, and correctness is not value. The 2024 Uplevel study found no statistically significant difference in pull-request throughput between teams with and without AI assistants.
->
-> None of this means the tools are useless. It means they are tools. They do not replace judgment, and they do not eliminate the need for tests. If you do not have tests, you cannot tell whether the suggestion is right.
-
-**What makes the below so obviously AI generated?**
-- The rhythm is still a bit too tidy (clean contrasts, evenly paced paragraphs).
-- The named people and study citations can read like plausible-but-made-up placeholders unless they're real and sourced.
-- The closer leans a touch slogan-y ("If you do not have tests...") rather than sounding like a person talking.
-
-**Now make it not obviously AI generated.**
+**After:**
 > AI coding assistants can make you faster at the boring parts. Not everything. Definitely not architecture.
 >
 > They're great at boilerplate: config files, test scaffolding, repetitive refactors. They're also great at sounding right while being wrong. I've accepted suggestions that compiled, passed lint, and still missed the point because I stopped paying attention.
