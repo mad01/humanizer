@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/mad01/humanizer/compare/v0.24.0...v0.24.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **skill:** return only the final rewrite ([#7](https://github.com/mad01/humanizer/issues/7)) ([c8bc0c7](https://github.com/mad01/humanizer/commit/c8bc0c7ccd23aa787c6446f2a7a783ee6c33e9d5))
+
 ## [0.24.0](https://github.com/mad01/humanizer/compare/v0.23.0...v0.24.0) (2026-12-19)
 
 
