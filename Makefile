@@ -37,11 +37,12 @@ test-recipes:
 	@for t in $(RECIPE_TESTS); do bash "$$t" || exit 1; done
 
 # The example sandbox settings must still render from their access manifest.
-# srtspec is a thismoon tool; run it at the thismoon version go.mod pins.
-THISMOON_VERSION = $(shell go list -m -f '{{.Version}}' github.com/mad01/thismoon)
+# srtspec lives in its own repo, and its module never enters go.mod: run it at
+# the version pinned here.
+SRTSPEC_VERSION := v0.4.0
 
 sandbox-verify:
-	go run github.com/mad01/thismoon/tools/srtspec/cmd/srtspec@$(THISMOON_VERSION) verify examples/dotfiles
+	go run github.com/mad01/srtspec/cmd/srtspec@$(SRTSPEC_VERSION) verify examples/dotfiles
 
 tidy:
 	go mod tidy
