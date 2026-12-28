@@ -1,0 +1,50 @@
+# humanizer-id: Humanizer.NounStack
+# humanizer-name: Noun stack
+# humanizer-category: clarity
+# humanizer-summary: Four or more nouns in a row ("vale style pack cache"), with no word to show how they relate.
+# humanizer-rationale: The reader has to work out which noun describes which, and learns only at the last word what the phrase is about. "Of", "for" or a verb says it in reading order. Three in a row is common in technical text, so the rule starts at four.
+# humanizer-before: The run clears the vale style pack cache before each reader patience budget review.
+# humanizer-after: The run clears the cache for the vale styles before each review of how much a reader will put up with.
+# humanizer-reference: https://github.com/GSA/plainlanguage.gov/blob/main/_pages/guidelines/words/avoid-noun-strings.md
+extends: sequence
+message: "Noun stack: '%[2]s %[3]s %[4]s %[5]s'. Open it up with 'of', 'for' or a verb."
+level: suggestion
+tokens:
+  # A longer stack is one finding, at its first word. Only the last noun may be
+  # plural: a word in -s before it is most often a verb the tagger misread.
+  - tag: '^NN$'
+    negate: true
+  - tag: '^NN$'
+    pattern: '[a-z]+'
+    target: true
+  - tag: '^NN$'
+    pattern: '[a-z]+'
+    target: true
+  - tag: '^NN$'
+    pattern: '[a-z]+'
+    target: true
+  - tag: '^NNS?$'
+    pattern: '[a-z]+'
+    target: true
+tests:
+  - name: flags four nouns in a row
+    input: The run clears the vale style pack cache before a reader patience budget review.
+    contains:
+      - "'vale style pack cache'"
+      - "'reader patience budget review'"
+  - name: reports a longer stack once
+    input: We read the user account login page error message.
+    want: |
+      1:13:Humanizer.NounStack:Noun stack: 'user account login page'. Open it up with 'of', 'for' or a verb.
+  - name: leaves three nouns alone
+    input: The run clears the style pack cache.
+    want: ''
+  - name: leaves nouns with a joining word alone
+    input: The cache for the style pack holds the rules of the checker.
+    want: ''
+  - name: leaves a list alone
+    input: It reads rules, styles, packs and caches.
+    want: ''
+  - name: leaves a verb the tagger reads as a plural noun alone
+    input: The narrative signal survives style editing.
+    want: ''

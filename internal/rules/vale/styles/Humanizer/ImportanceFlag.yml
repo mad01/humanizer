@@ -1,0 +1,35 @@
+# humanizer-id: Humanizer.ImportanceFlag
+# humanizer-name: Importance flag
+# humanizer-category: communication
+# humanizer-summary: A sentence that says a point matters ("this matters because", "the distinction matters", "why this matters").
+# humanizer-rationale: The flag asks the reader to care before it gives a reason. The effect does both jobs, so the sentence that names it can stand alone.
+# humanizer-before: The cache key holds the version. This matters because an old binary would read the new format.
+# humanizer-after: The cache key holds the version, so an old binary never reads the new format.
+# humanizer-reference: Wikipedia:Signs_of_AI_writing#Undue_emphasis_on_significance
+extends: existence
+message: "Importance flag: '%s'. State the effect and drop the flag."
+level: suggestion
+ignorecase: true
+tokens:
+  - '(?:this|that|it|which) matters because'
+  - '(?:this|that|the) (?:distinction|difference|detail|nuance) matters'
+  # Only where it announces: it opens a sentence or a heading, or follows
+  # "here's". "Say what changed and why it matters" is an ordinary clause.
+  - '(?:here(?:[''’]s| is) |(?<![\w,;]\s))why (?:this|that|it) matters'
+tests:
+  - name: flags the announcement
+    input: |
+      This matters because old clients break. The distinction matters. Here's why that matters.
+
+      ## Why this matters
+    contains:
+      - "'This matters because'"
+      - "'The distinction matters'"
+      - "'Here's why that matters'"
+      - "'Why this matters'"
+  - name: leaves an ordinary clause alone
+    input: Say what changed and why it matters. State the risk, why this matters, and the fix.
+    want: ''
+  - name: leaves a fact about what matters alone
+    input: The order of the arguments matters. Only the exit code matters to the caller.
+    want: ''

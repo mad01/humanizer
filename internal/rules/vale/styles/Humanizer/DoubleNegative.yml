@@ -1,0 +1,28 @@
+# humanizer-id: Humanizer.DoubleNegative
+# humanizer-name: Double negative
+# humanizer-category: clarity
+# humanizer-summary: Two negatives that make a positive ("not uncommon", "cannot not", "not without").
+# humanizer-rationale: The reader has to cancel one negative against the other before the sentence means anything. The W3C guidance for readers with cognitive and learning disabilities asks writers to state the positive.
+# humanizer-before: Timeouts are not uncommon here, and the retry is not without its problems.
+# humanizer-after: Timeouts are common here, and the retry has its own problems.
+# humanizer-reference: https://www.w3.org/TR/coga-usable/#avoid-double-negatives-or-nested-clauses-pattern
+extends: existence
+message: "Double negative: '%s'. Say it in the positive."
+level: suggestion
+ignorecase: true
+tokens:
+  - '(?:not|\w+n[''’]t) (?:un(?:common|desirable|expected|fair|familiar|founded|happy|heard of|helpful|important|interesting|justified|kind|likely|pleasant|reasonable|related|true|usual|welcome|willing|wise)|dissimilar|impossible|improbable|inconceivable|inconsiderable|infrequent(?:ly)?|insignificant|irrelevant|unlike)'
+  - '(?:not|\w+n[''’]t) without'
+  - '(?:cannot|can[''’]t|could not|couldn[''’]t) not'
+tests:
+  - name: flags two negatives that cancel
+    input: |
+      It is not uncommon. That isn't unreasonable. The plan is not without risk. You cannot not notice it.
+    contains:
+      - "'not uncommon'"
+      - "'isn't unreasonable'"
+      - "'not without'"
+      - "'cannot not'"
+  - name: leaves one negative alone
+    input: The flag is not under test, not until June, and not unique. It cannot start without a config.
+    want: ''

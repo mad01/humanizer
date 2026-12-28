@@ -38,10 +38,7 @@ swap:
   'in the near future': soon
   'in the vicinity of': near
   'in close proximity to': near
-  'make a decision': decide
   'make use of': use
-  'take into consideration': consider
-  'give consideration to': consider
   'is in a position to': can
   'not in a position to': unable to
   'in a timely manner': promptly
@@ -71,13 +68,8 @@ swap:
   'for the duration of': during
   'during the course of': during
   'came to the conclusion': concluded
-  'reach a conclusion': conclude
   'come to an agreement': agree
   'are in agreement': agree
-  'perform an assessment of': assess
-  'conduct a review of': review
-  'conduct an investigation': investigate
-  'carry out an evaluation of': evaluate
   'in an effort to': to
   'has the capacity to': can
   'has the opportunity to': could
