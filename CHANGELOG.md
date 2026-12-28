@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/mad01/humanizer/compare/v0.27.0...v0.28.0) (2026-12-28)
+
+
+### Features
+
+* add a clarity mode to the judge ([#19](https://github.com/mad01/humanizer/issues/19)) ([5c1b57a](https://github.com/mad01/humanizer/commit/5c1b57a92ae8386642d460664dbb8bf1a17666d9))
+
 ## [0.27.0](https://github.com/mad01/humanizer/compare/v0.26.0...v0.27.0) (2026-12-28)
 
 
