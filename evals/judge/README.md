@@ -8,6 +8,10 @@ model both change over time, and the CLAUDE.md note asks for a spread
 re-measure whenever they do. Run this before changing the default model,
 the rubric, or the confidence bands.
 
+`-clarity` runs another eval through the same runner: the unclear spots that
+`humanizer judge --clarity` reports. [clarity/README.md](clarity/README.md)
+has its labels and its numbers. This page is about the verdict.
+
 ## Running it
 
 ```
@@ -16,6 +20,7 @@ source ~/.secrets.sh                 # exports OPENROUTER_API_KEY
 go run ./evals/judge -list           # the sign-off document, no network
 go run ./evals/judge -oracle         # grading sanity check, must score 100%
 go run ./evals/judge -null likely_ai # grading sanity check, must score the base rate
+go run ./evals/judge -dry            # calls, tokens and cost of a run, no network
 go run ./evals/judge -arms haiku55 -reps 1 -filter slop   # one paid call
 go run ./evals/judge -arms haiku55 -reps 3 -split train   # one tuning round
 go run ./evals/judge                 # the full matrix, both splits

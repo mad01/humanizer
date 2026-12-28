@@ -44,6 +44,10 @@ The alternatives were not recorded.
     tools had it. The CLI still prints the warnings on stderr too.
   - `narrative --json` and `humanizer_narrative_rubric` both return
     `narrative.Rubric`.
+  - `judge --json` and `humanizer_judge` both return `judge.Verdict`. Since
+    2026-12-28 `judge --clarity --json` and `humanizer_clarity` both return
+    `judge.Clarity`, with the dropped findings counted in `notes`.
+    `TestJudgeJSONMatchesMCP` compares both pairs.
   - `facts --json` and `humanizer_fact_diff` both return `facts.Diff`
     (added 2026-12-28).
 - Where both front ends can use one Go type, they do: `rules.Summary` for

@@ -3,7 +3,6 @@ package main
 import (
 	"math"
 	"slices"
-	"strings"
 )
 
 // grade scores one verdict against the case label. Scored cases get a
@@ -216,14 +215,6 @@ func percentile(xs []int64, p float64) int64 {
 
 // sortRows orders rows by arm, case, rep so files and tables are stable
 // across runs regardless of worker scheduling.
-func sortRows(rows []Row) {
-	slices.SortFunc(rows, func(a, b Row) int {
-		if c := strings.Compare(a.Variant, b.Variant); c != 0 {
-			return c
-		}
-		if c := strings.Compare(a.ID, b.ID); c != 0 {
-			return c
-		}
-		return a.Rep - b.Rep
-	})
+func sortRows[R evalRow](rows []R) {
+	slices.SortFunc(rows, func(a, b R) int { return compareKeys(a.key(), b.key()) })
 }

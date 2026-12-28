@@ -75,8 +75,12 @@ through the environment (see Environment variables) and fails without one.
 - `--model` (string, default `""`, env `HUMANIZER_MODEL`): override the
   backend's default model id (`claude-haiku-5-5` for `litellm`,
   `anthropic/claude-haiku-5.5` for `openrouter`).
-- `--json` (bool, default `false`): emit the verdict as JSON, the same shape
-  `humanizer_judge` returns over MCP.
+- `--clarity` (bool, default `false`): report the unclear spots of the text,
+  each with a plainer wording, instead of a verdict. It uses the same backend
+  and model.
+- `--json` (bool, default `false`): emit the result as JSON, the same shape
+  `humanizer_judge` returns over MCP, or `humanizer_clarity` with
+  `--clarity`.
 
 ### `scan`
 
@@ -178,8 +182,8 @@ and shell history. Set `WATERMARKS_REWRITE_API_KEY` instead.
   Cache directory above).
 - `XDG_CACHE_HOME`: cache root fallback when `HUMANIZER_CACHE_DIR` is unset.
 - `HUMANIZER_BACKEND`: fallback for `judge --backend` (`litellm` or
-  `openrouter`); also what `scan --holistic` and the `humanizer_judge` MCP
-  tool use, since neither takes a backend flag.
+  `openrouter`); also what `scan --holistic` uses, and the `humanizer_judge`
+  and `humanizer_clarity` MCP tools when a call names no backend.
 - `HUMANIZER_MODEL`: fallback for `judge --model`, applied to whichever
   backend is selected.
 - `LITELLM_BASE_URL`: base URL of a LiteLLM proxy, without the `/v1` suffix

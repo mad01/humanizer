@@ -75,6 +75,12 @@ Skip the pass entirely when neither path works; the deterministic MCP layer alre
 
 Use the verdicts as rewrite targets: any section flagged `likely_ai` with high confidence gets priority alongside the MCP findings. On the final pass, re-run the judge on your rewrite; `likely_human` across sections is the exit signal.
 
+### Clarity check via `humanizer_clarity`
+
+`humanizer_clarity(text)` finds figures of speech where literal words say the same, and one thing that goes by two names. Call it after the deterministic checks, on prose a person will read: a README, a guide, a message, a pull request text. Don't call it on fiction or a personal essay. The CLI form is `humanizer judge --clarity`.
+
+Each finding has a `line`, the exact `quote` and a `plainer` wording. A finding is a suggestion, so the writer may decline it: keep a term of art, and keep a figure the writer wants. The check finds about half of the unclear spots, so no findings does not prove the text clear.
+
 ## Simplified Technical English (STE) check for agent briefs
 
 This check is experimental: the rules, the profiles, and the glossary generation may change. A task brief, a step list, or a status report that one agent writes for another isn't prose to humanize. Check it against the STE rules instead. They ask for short sentences and one instruction per sentence. They flag -ing verb forms, helping-verb chains, and the synonyms that the repo's glossary bans.
