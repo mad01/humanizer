@@ -8,6 +8,7 @@ Releases cut themselves on merge to main, with no manual tagging. [release-pleas
 - `feat:` bumps the minor version.
 - `feat!:` (or a `BREAKING CHANGE:` footer) bumps the major version.
 - `chore:`, `docs:`, `ci:` and the like cut no release.
+- A commit that changes only files under `mods/` cuts no release, whatever its type: `exclude-paths` in `release-please-config.json` skips it. A mod carries its own version in its `plugin.json`.
 
 The current version lives in `.release-please-manifest.json`. release-please owns it, `CHANGELOG.md`, and the `version` field in `.claude-plugin/plugin.json`; don't edit any of them by hand.
 

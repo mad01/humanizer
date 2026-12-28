@@ -103,6 +103,35 @@ On a Claude Code version without `--marketplace`, add the marketplace first:
 
 The plugin adds the humanizer skill and registers the MCP server. It does not carry the binary: install `humanizer` first (above) and keep it on `PATH`, since the plugin starts the server as `humanizer mcp`.
 
+### humanizer-gate mod
+
+[humanizer-gate](mods/humanizer-gate/README.md) is a Claude Code mod, a plugin that hooks into the session. It runs `humanizer detect` on text as it leaves the session:
+
+- A markdown file: after the write, the finding counts show in the status line.
+- A pull request body or a commit message: the first send with a finding at warning level or above goes back to the model with the findings. The same text sent again passes.
+- A pull request body with an error-level finding: the mod asks you first.
+
+It is a plugin of its own, beside the `humanizer` plugin:
+
+```
+/plugin install humanizer-gate --marketplace mad01/humanizer
+```
+
+On a Claude Code version without `--marketplace`:
+
+```
+/plugin marketplace add mad01/humanizer
+/plugin install humanizer-gate@humanizer
+```
+
+The mod runs the binary at `~/code/bin/humanizer`, where `make install` puts it, and does not look on `PATH`. Without a binary there it checks nothing and blocks nothing.
+
+The [pi](https://pi.dev) coding agent loads the same mod from a checkout of this repo. There it never hands findings back to the model:
+
+```sh
+pi install ./mods
+```
+
 ### Dependencies
 
 `vale` must be on `$PATH`. Install it with [mise](https://mise.jdx.dev):

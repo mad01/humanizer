@@ -5,6 +5,10 @@
 /dist/
 /mcpb/
 
+# written by Claude Code beside a loaded mod (a tsconfig extending the API
+# types); .claude-plugin/types/ ignores itself
+/mods/*/tsconfig.json
+
 # editor / OS noise
 .DS_Store
 *.swp
