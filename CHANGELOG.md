@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/mad01/humanizer/compare/v0.24.1...v0.25.0) (2026-12-28)
+
+
+### Features
+
+* add text-type profiles and move the pack to Vale 3.33.2 ([#11](https://github.com/mad01/humanizer/issues/11)) ([50fd469](https://github.com/mad01/humanizer/commit/50fd4694e1e4de0fdc455289b870bdfa8ae24339))
+
 ## [0.24.1](https://github.com/mad01/humanizer/compare/v0.24.0...v0.24.1) (2026-12-24)
 
 
