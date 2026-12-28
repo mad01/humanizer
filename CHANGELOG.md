@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.1](https://github.com/mad01/humanizer/compare/v0.28.0...v0.28.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/mad01/thismoon ([#24](https://github.com/mad01/humanizer/issues/24)) ([be16ad6](https://github.com/mad01/humanizer/commit/be16ad63013111ab3ca3b6558501a7dcb28c12c2))
+
 ## [0.28.0](https://github.com/mad01/humanizer/compare/v0.27.0...v0.28.0) (2026-12-28)
 
 
