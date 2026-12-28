@@ -13,7 +13,9 @@ level: error
 # treats as a link and skips. Match against the unprocessed text instead.
 scope: raw
 nonword: true
+# The lookahead ends the value: a full stop after the URL is fine, a longer
+# value such as openai-forum or chatgpt.community is not the parameter.
 tokens:
-  - 'utm_source=chatgpt\.com'
-  - 'utm_source=openai'
-  - '[?&]utm_source=(?:chatgpt|openai)'
+  - 'utm_source=chatgpt\.com(?!\.?[\w-])'
+  - 'utm_source=openai(?:\.com)?(?!\.?[\w-])'
+  - '[?&]utm_source=(?:chatgpt|openai)(?:\.com)?(?!\.?[\w-])'

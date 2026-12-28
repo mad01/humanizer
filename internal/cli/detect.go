@@ -71,6 +71,9 @@ func runDetect(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := rules.CheckRuleIDs(detectRules); err != nil {
+		return err
+	}
 	text, err := readInput(args)
 	if err != nil {
 		return err
