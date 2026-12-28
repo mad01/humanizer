@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/mad01/humanizer/compare/v0.26.0...v0.27.0) (2026-12-28)
+
+
+### Features
+
+* check that facts survive a rewrite ([#15](https://github.com/mad01/humanizer/issues/15)) ([9a4253e](https://github.com/mad01/humanizer/commit/9a4253e5bb1569c52c8bc175ef32320f46fd37b5))
+
 ## [0.26.0](https://github.com/mad01/humanizer/compare/v0.25.1...v0.26.0) (2026-12-28)
 
 
