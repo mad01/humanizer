@@ -44,6 +44,8 @@ The alternatives were not recorded.
     tools had it. The CLI still prints the warnings on stderr too.
   - `narrative --json` and `humanizer_narrative_rubric` both return
     `narrative.Rubric`.
+  - `facts --json` and `humanizer_fact_diff` both return `facts.Diff`
+    (added 2026-12-28).
 - Where both front ends can use one Go type, they do: `rules.Summary` for
   every summary (a total plus counts by severity, by category and by rule),
   and `narrative.Rubric` for the rubric.

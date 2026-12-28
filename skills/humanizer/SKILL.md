@@ -119,6 +119,7 @@ When given text to humanize:
 7. **Maintain voice** - Match the intended tone; when a sample is present, close the biggest voice-diff deltas.
 8. **Add soul where the text type wants it** - Don't just remove bad patterns. Use the voice Voice Calibration sets: the sample's, or the text type's register (step 3) when there is no sample.
 9. **Do a final anti-AI pass**: Re-run `humanizer_detect` and `humanizer_detect_statistical` on the rewrite, and re-run `humanizer_judge` if you used it. Any remaining findings or AI verdicts get another pass. Then read the rewrite once as a whole and fix what the tools can't see: evenly paced paragraphs, a slogan for a closing line, names or citations that have no source.
+10. **Check the facts after any rewrite.** Call `humanizer_fact_diff(before, after)` with the text you were given and your final text. Restore each missing fact, or say why it went. Take out an added fact that has no source.
 
 
 ## Voice Calibration (Optional)

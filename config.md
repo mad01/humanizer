@@ -155,7 +155,8 @@ below.
 - `--temperature` (float, default `0.9`): sampling temperature for the
   backend.
 - `--candidates` (int, default `1`): number of rewrite candidates to
-  generate and score, keeping the most lexically diverged.
+  generate. The one that lost the fewest facts wins. Among equals it is the
+  most lexically diverged one.
 - `--no-layer-a-after` (bool, default `false`): skip the Layer A scrub on
   model output.
 - `-o`, `--output` (string, default `""`): write the result here instead of
@@ -165,6 +166,11 @@ below.
 
 There is deliberately no `--api-key` flag: a key on argv leaks through `ps`
 and shell history. Set `WATERMARKS_REWRITE_API_KEY` instead.
+
+### `facts`
+
+- `--json` (bool, default `false`): emit the result as JSON, the same shape
+  `humanizer_fact_diff` returns over MCP.
 
 ## Environment variables
 
