@@ -206,7 +206,7 @@ Reads from stdin when you omit the file argument or pass `-`.
 | Flag | Description |
 |---|---|
 | `--min-severity` | Filter findings below this level: `suggestion`, `warning`, `error` |
-| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`). With `--statistical` it takes the ID of a statistical rule; any other ID is an error, and so is a whole-text rule the profile does not run |
+| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`). An unknown rule ID is an error. With `--statistical` it takes the ID of a statistical rule; any other ID is an error, and so is a whole-text rule the profile does not run |
 | `--profile` | Experimental: use the limits for this type of text (`message`, `blog`, `doc`, `pr`; see Text-type profiles above). With `--statistical` it adds the whole-text checks |
 | `--statistical` | Run statistical checks instead of vale span rules (sentence uniformity, contraction rate, anaphora) |
 | `--max-words` | Experimental: the word budget in place of the profile's own. Needs `--statistical --profile message` |

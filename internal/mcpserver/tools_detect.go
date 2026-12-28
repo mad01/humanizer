@@ -114,13 +114,8 @@ func handleDetect(
 // detect options, generating the repo glossary for path when repo is set.
 // The notes are the glossary's warnings for the caller to see.
 func detectOptions(in detectInput) (rules.DetectOptions, []string, error) {
-	for _, id := range in.Rules {
-		if _, ok := rules.Get(id); !ok {
-			return rules.DetectOptions{}, nil, fmt.Errorf(
-				"unknown rule %q (use humanizer_rules_list to see valid IDs)",
-				id,
-			)
-		}
+	if err := rules.CheckRuleIDs(in.Rules); err != nil {
+		return rules.DetectOptions{}, nil, err
 	}
 	profile, err := parseProfile(in.Profile)
 	if err != nil {
@@ -183,10 +178,8 @@ func handleDetectFile(
 	if strings.TrimSpace(in.Path) == "" {
 		return nil, detectOutput{}, fmt.Errorf("humanizer_detect_file: path is required")
 	}
-	for _, id := range in.Rules {
-		if _, ok := rules.Get(id); !ok {
-			return nil, detectOutput{}, fmt.Errorf("humanizer_detect_file: unknown rule %q", id)
-		}
+	if err := rules.CheckRuleIDs(in.Rules); err != nil {
+		return nil, detectOutput{}, fmt.Errorf("humanizer_detect_file: %w", err)
 	}
 	profile, err := parseProfile(in.Profile)
 	if err != nil {

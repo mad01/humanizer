@@ -72,6 +72,21 @@ func Get(id string) (Rule, bool) {
 	return r.clone(), ok
 }
 
+// CheckRuleIDs rejects a rule filter that names an ID outside the pack: the
+// filter would drop every finding, which reads as clean text.
+func CheckRuleIDs(ids []string) error {
+	load()
+	for _, id := range ids {
+		if _, ok := loadedByID[id]; !ok {
+			return fmt.Errorf(
+				"unknown rule %q (use `humanizer rules list` or humanizer_rules_list to see valid IDs)",
+				id,
+			)
+		}
+	}
+	return nil
+}
+
 // clone copies r so a caller cannot change the cached Profiles slice.
 func (r Rule) clone() Rule {
 	r.Profiles = slices.Clone(r.Profiles)

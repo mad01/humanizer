@@ -14,8 +14,9 @@ tokens:
   - ':contentReference\[oaicite:\d+\]\{index=\d+\}'
   - '\[oaicite:\d+\]'
   - 'oai_citation:\d+'
-  - 'oai_citation'
+  - 'oai_citation(?:_attribution)?\b'
   - 'sandbox:/mnt/data/'
   - 'https?://chat\.openai\.com/'
+  # No end boundary: ChatGPT runs these together, as in turn0search1turn0search2.
   - 'turn\d+search\d+'
-  - 'attributableIndex'
+  - 'attributableIndex\b'
