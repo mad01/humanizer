@@ -35,6 +35,30 @@ func registerJudgeTools(s *mcp.Server) {
 			ReadOnlyHint:  true,
 		},
 	}, handleJudge)
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name: "humanizer_clarity",
+		Description: "Find the unclear spots in a passage with an LLM, each with a plainer wording to use instead. " +
+			"Returns {findings[]{line, kind, quote, problem, plainer}, summary, notes?} plus the backend and model used. " +
+			"Two kinds: " + clarityKindList() + ". figure_of_speech is a picture or idiom where a literal phrase says the same; name_change is one thing that gets a second name, so it reads as two things. " +
+			"An empty findings list does not prove the passage clear: on the eval the mode finds about half of the unclear spots of each kind. A finding whose quote is not in the text is dropped and counted in notes. " +
+			"It gives no AI/human verdict; that is humanizer_judge. " +
+			"Run it on prose a person will read, after humanizer_detect and humanizer_detect_statistical, and not on fiction. Every finding is a suggestion the writer may decline. " +
+			"Networked like humanizer_judge: same backend selection, same provider env, same egress; " +
+			"when it errors with no backend configured or a network denial, fall back to the `humanizer judge --clarity` CLI in a shell that has the key.",
+		Annotations: &mcp.ToolAnnotations{
+			OpenWorldHint: new(true),
+			ReadOnlyHint:  true,
+		},
+	}, handleClarity)
+}
+
+func clarityKindList() string {
+	names := make([]string, len(judge.ClarityKinds))
+	for i, k := range judge.ClarityKinds {
+		names[i] = string(k)
+	}
+	return strings.Join(names, ", ")
 }
 
 func handleJudge(
@@ -42,24 +66,45 @@ func handleJudge(
 	_ *mcp.CallToolRequest,
 	in judgeInput,
 ) (*mcp.CallToolResult, *judge.Verdict, error) {
+	v, err := askJudge(ctx, "humanizer_judge", in, judge.Run)
+	return nil, v, err
+}
+
+func handleClarity(
+	ctx context.Context,
+	_ *mcp.CallToolRequest,
+	in judgeInput,
+) (*mcp.CallToolResult, *judge.Clarity, error) {
+	c, err := askJudge(ctx, "humanizer_clarity", in, judge.RunClarity)
+	return nil, c, err
+}
+
+// askJudge runs one mode of the judge for tool: the same input check,
+// backend selection, timeout and errors for both.
+func askJudge[T any](
+	ctx context.Context,
+	tool string,
+	in judgeInput,
+	ask func(context.Context, llm.Backend, string) (*T, error),
+) (*T, error) {
 	if strings.TrimSpace(in.Text) == "" {
-		return nil, nil, fmt.Errorf("humanizer_judge: text is required")
+		return nil, fmt.Errorf("%s: text is required", tool)
 	}
 	b, err := judge.Select(in.Backend, in.Model)
 	if err != nil {
 		if errors.Is(err, llm.ErrNoBackend) {
-			return nil, nil, fmt.Errorf(
-				"humanizer_judge: %w; the deterministic tools (humanizer_detect, humanizer_detect_statistical) work without one",
-				err,
+			return nil, fmt.Errorf(
+				"%s: %w; the deterministic tools (humanizer_detect, humanizer_detect_statistical) work without one",
+				tool, err,
 			)
 		}
-		return nil, nil, fmt.Errorf("humanizer_judge: %w", err)
+		return nil, fmt.Errorf("%s: %w", tool, err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, judgeTimeout)
 	defer cancel()
-	v, err := judge.Run(ctx, b, in.Text)
+	res, err := ask(ctx, b, in.Text)
 	if err != nil {
-		return nil, nil, fmt.Errorf("humanizer_judge: %w", err)
+		return nil, fmt.Errorf("%s: %w", tool, err)
 	}
-	return nil, v, nil
+	return res, nil
 }

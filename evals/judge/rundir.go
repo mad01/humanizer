@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/thismoon/kit/evalbatch"
 )
 
@@ -17,7 +16,7 @@ import (
 // in it: a row is built from them when it is collected, so a label edit
 // needs no new call and does not block a resume.
 type batchDef struct {
-	Prompt  string            `json:"prompt"` // a hash of judge.SystemPrompt
+	Prompt  string            `json:"prompt"` // a hash of the kind's system prompt
 	Backend string            `json:"backend"`
 	Reps    int               `json:"reps"`
 	Cases   map[string]string `json:"cases"` // case id to a hash of its text as sent
@@ -25,9 +24,9 @@ type batchDef struct {
 }
 
 // def returns the definition of the batch, built from its jobs.
-func (b *batch) def() batchDef {
+func (b *batch[A, R]) def() batchDef {
 	d := batchDef{
-		Prompt: shortHash(judge.SystemPrompt), Backend: b.backend,
+		Prompt: shortHash(b.kind.prompt), Backend: b.backend,
 		Cases: map[string]string{}, Arms: map[string]string{},
 	}
 	for _, j := range b.jobs {

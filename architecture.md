@@ -31,6 +31,9 @@ internal/rules/      vale integration: embed.go (pack embedding + cache
 internal/narrative/  StoryScope narrative rubric: 30 discourse-level fiction
                      features plus a rendered LLM judge prompt — static data,
                      no detection engine
+internal/judge/      LLM judge: judge.go (Select, Run, the verdict prompt),
+                     clarity.go (RunClarity, the clarity prompt),
+                     passage.go (a quote back to its line)
 internal/voice/      profile.go (Compute), markdown.go (ComputeMarkdown,
                      Layout), mdlines.go (classifyLines),
                      statistical.go (DetectStatistical),
@@ -118,6 +121,13 @@ renders them into a judge prompt. Nothing here scores text — the features
 need a reader's judgment, so the surfaces only serve the rubric and the
 calling agent runs the LLM pass.
 
+Judge (`judge` / `humanizer_judge`, `judge --clarity` /
+`humanizer_clarity`): one model call over the whole text, asked once more when
+the reply breaks the JSON contract. Each mode has its own prompt and result
+type. The clarity mode asks for the unclear spots with exact quotes.
+`passage.go` then finds each quote in the text, sets its line, and drops a
+finding whose quote is not there.
+
 ## Storage
 
 The embedded style pack extracts to `~/.cache/humanizer/vale` on first use
@@ -130,6 +140,7 @@ else it reads (input files, temp files for vale) is transient.
 CLI: `detect [file]` (flags `--min-severity`, `--rule`, `--profile`,
 `--statistical`, `--max-words`, `--json`), `scan [path]` (`--go`, `--detect`, `--holistic`, `--kind`; it
 takes a path rather than stdin, defaulting to the current directory),
+`judge [file]` (`--clarity`, `--backend`, `--model`, `--json`),
 `profile [file]` (`--diff`, `--markdown`, `--json`), `rules list`
 (`--category`, `--json`), `rules explain <rule_id>`, `rules profiles`, and
 `narrative` (`--prompt`, `--json`). The CLI also has `lint`, `fix`, `rewrite`, `docs`,
@@ -137,10 +148,10 @@ takes a path rather than stdin, defaulting to the current directory),
 build metadata object shared across the repo's components). All text commands
 read stdin when the file argument is omitted or `-`.
 
-MCP: `humanizer mcp` starts a stdio server (MCP Go SDK) exposing fourteen
+MCP: `humanizer mcp` starts a stdio server (MCP Go SDK) exposing fifteen
 tools: `humanizer_status`, `humanizer_detect`, `humanizer_detect_file`,
 `humanizer_scan_go`, `humanizer_detect_statistical`, `humanizer_rules_list`,
-`humanizer_rules_explain`, `humanizer_narrative_rubric`, `humanizer_judge`,
+`humanizer_rules_explain`, `humanizer_narrative_rubric`, `humanizer_judge`, `humanizer_clarity`,
 `humanizer_voice_profile`, `humanizer_voice_diff`, `humanizer_lint`,
 `humanizer_fix`, `humanizer_rewrite`. Handlers call the same internal
 functions as the CLI. When the consuming repo registers the server it

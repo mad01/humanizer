@@ -258,9 +258,23 @@ The backend comes from the environment. `HUMANIZER_BACKEND` forces one; otherwis
 |---|---|
 | `--backend` | Force an LLM backend (`litellm`, `openrouter`); default auto-detects from env |
 | `--model` | Override the backend's default model id (also settable via `HUMANIZER_MODEL`) |
-| `--json` | Emit the verdict as JSON (same shape as the `humanizer_judge` MCP tool) |
+| `--clarity` | Report unclear spots with a plainer wording for each, instead of a verdict |
+| `--json` | Emit the result as JSON (same shape as the `humanizer_judge` MCP tool, or `humanizer_clarity` with `--clarity`) |
 
 The verdict is `likely_ai`, `likely_human`, or `mixed`, with a confidence score, concrete signals, and a one-line summary. Confidence is a 0-1 fraction reporting how sure the judge is of the verdict it gave, not how machine-written the text is. A terse changelog can be confidently human at 0.5 because the genre explains everything the judge could point at. The rubric makes the model derive that number from the signals it listed, so short or genre-bound passages score lower than long ones full of quotable evidence. Verdicts are advisory: treat flagged sections as rewrite targets alongside detect findings, not as ground truth.
+
+With `--clarity` the judge answers another question: where does the wording make a reader stop? It gives no verdict.
+
+```sh
+humanizer judge --clarity draft.md
+```
+
+Each finding has a line, a kind, the exact words, the problem and a plainer wording to use. There are two kinds:
+
+- `figure_of_speech`: a picture or an idiom where a literal phrase says the same.
+- `name_change`: one thing gets a second name, so it reads as two things.
+
+The mode finds about half of the unclear spots ([measured](evals/judge/clarity/README.md)), so no findings does not prove the passage clear. humanizer looks up every quote in your text. It drops a finding whose quote is not there and counts it in a note on stderr (`notes` in the JSON). The exit code is 0 with findings present, as it is for a verdict. Use this mode on prose a person will read, not on fiction. Each finding is a suggestion you may decline.
 
 ### scan
 
@@ -440,7 +454,7 @@ claude mcp add --scope user humanizer -- humanizer mcp
 
 On a ralph-managed machine, skip the manual command: MCP registration is machine-private wiring that ships from the consuming repo's companion recipe ([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)).
 
-The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and communicates over stdio. It exposes fourteen tools:
+The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and communicates over stdio. It exposes fifteen tools:
 
 | Tool | Description |
 |---|---|
@@ -453,6 +467,7 @@ The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk)
 | `humanizer_rules_explain` | Full metadata and examples for one rule |
 | `humanizer_narrative_rubric` | StoryScope narrative rubric and judge prompt for LLM-judged fiction detection |
 | `humanizer_judge` | Whole-passage LLM verdict via the configured backend (needs a key and network egress) |
+| `humanizer_clarity` | Unclear spots with a plainer wording for each, via the same backend (needs a key and network egress) |
 | `humanizer_voice_profile` | Quantitative voice profile of a text sample; `markdown` adds the layout counts |
 | `humanizer_voice_diff` | Metric-by-metric delta between two samples; `markdown` adds the layout counts to both and to the diff |
 | `humanizer_lint` | Report invisible-Unicode / space-homoglyph watermark carriers (offline) |
@@ -467,7 +482,7 @@ The consuming repo's registration wrapper runs the MCP server under anthropics/s
 
 What the sandbox denies:
 
-- Network, except the backend host for `humanizer_judge`'s call, which is on srt's hostname allow-list. Detection itself runs fully offline; the settings allow no listener.
+- Network, except the backend host `humanizer_judge` and `humanizer_clarity` call, which is on srt's hostname allow-list. Detection itself runs fully offline; the settings allow no listener.
 - All `$HOME` reads, denied by default except specific paths: the install dir (the binaries), `~/.cache/humanizer` (the extracted style pack), and `.md`/`.markdown`/`.txt`/`.go` files under the settings' `allowRead` roots (for `humanizer_detect_file` and `humanizer_scan_go`).
 - All `$HOME` writes, restricted by the settings' `allowWrite` to `~/.cache/humanizer` and system temp.
 

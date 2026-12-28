@@ -4,6 +4,10 @@
 // passage the way a human reader does and reports the gestalt verdict.
 // Verdicts are advisory: a second opinion, never a replacement for the
 // deterministic tools.
+//
+// The package has a second mode beside the verdict: RunClarity (clarity.go)
+// asks for the unclear spots of a passage, each with a plainer wording. The
+// two share the backend selection, the one retry, and nothing of the prompt.
 package judge
 
 import (
@@ -167,41 +171,61 @@ type modelReply struct {
 // model breaks the JSON contract (the fallback ladder; after the
 // second failure the caller falls back to deterministic-only results).
 func Run(ctx context.Context, b llm.Backend, text string) (*Verdict, error) {
-	if strings.TrimSpace(text) == "" {
-		return nil, errors.New("judge: text is empty")
-	}
-	raw, err := b.Complete(ctx, SystemPrompt, text)
+	v, err := complete(ctx, b, SystemPrompt, text, parse)
 	if err != nil {
-		return nil, fmt.Errorf("judge: %w", err)
-	}
-	v, perr := parse(raw)
-	if perr != nil {
-		raw, err = b.Complete(ctx, SystemPrompt, text)
-		if err != nil {
-			return nil, fmt.Errorf("judge: retry: %w", err)
-		}
-		if v, perr = parse(raw); perr != nil {
-			return nil, fmt.Errorf("judge: model broke the JSON contract twice: %w", perr)
-		}
+		return nil, err
 	}
 	v.Backend = b.Name()
 	v.Model = b.Model()
 	return v, nil
 }
 
-// parse decodes and validates one model reply. Models occasionally wrap JSON
-// in markdown fences despite the contract, so those are stripped first.
-func parse(raw string) (*Verdict, error) {
+// complete asks b about text under the system prompt and decodes the reply
+// with parse, asking once more when the reply breaks the JSON contract. Both
+// modes of the package go through it.
+func complete[T any](
+	ctx context.Context,
+	b llm.Backend,
+	system, text string,
+	parse func(raw string) (*T, error),
+) (*T, error) {
+	if strings.TrimSpace(text) == "" {
+		return nil, errors.New("judge: text is empty")
+	}
+	raw, err := b.Complete(ctx, system, text)
+	if err != nil {
+		return nil, fmt.Errorf("judge: %w", err)
+	}
+	reply, perr := parse(raw)
+	if perr == nil {
+		return reply, nil
+	}
+	raw, err = b.Complete(ctx, system, text)
+	if err != nil {
+		return nil, fmt.Errorf("judge: retry: %w", err)
+	}
+	if reply, perr = parse(raw); perr != nil {
+		return nil, fmt.Errorf("judge: model broke the JSON contract twice: %w", perr)
+	}
+	return reply, nil
+}
+
+// stripFence returns the JSON of one model reply. Models occasionally wrap
+// it in markdown fences despite the contract.
+func stripFence(raw string) string {
 	s := strings.TrimSpace(raw)
 	if after, ok := strings.CutPrefix(s, "```json"); ok {
 		s = after
 	} else if after, ok := strings.CutPrefix(s, "```"); ok {
 		s = after
 	}
-	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), "```"))
+	return strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), "```"))
+}
 
+// parse decodes and validates one model reply.
+func parse(raw string) (*Verdict, error) {
 	var reply modelReply
-	if err := json.Unmarshal([]byte(s), &reply); err != nil {
+	if err := json.Unmarshal([]byte(stripFence(raw)), &reply); err != nil {
 		return nil, fmt.Errorf("judge: decode verdict: %w", err)
 	}
 	switch reply.Verdict {

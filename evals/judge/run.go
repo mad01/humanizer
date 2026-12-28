@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"net/http"
 	"os"
@@ -29,7 +30,7 @@ const (
 )
 
 // Arm is one judge configuration under test. All arms go through OpenRouter
-// and the production judge.Run path; only the model and the two optional
+// and the production judge path; only the model and the two optional
 // request knobs differ.
 type Arm struct {
 	ID          string   `json:"id"`
@@ -123,6 +124,8 @@ type Row struct {
 	Trace            string             `json:"trace"`
 }
 
+func (r Row) key() rowKey { return rowKey{arm: r.Variant, caseID: r.ID, rep: r.Rep} }
+
 // ErrRow is an attempt that produced no scorable output. It lives in
 // errors.jsonl so plumbing failures never land in the score.
 type ErrRow struct {
@@ -162,7 +165,7 @@ func (r *recordingBackend) Complete(ctx context.Context, system, user string) (s
 	return out, err
 }
 
-type trace struct {
+type trace[A any] struct {
 	Case    string         `json:"case"`
 	Variant string         `json:"variant"`
 	Rep     int            `json:"rep"`
@@ -170,13 +173,13 @@ type trace struct {
 	Text    string         `json:"text"`
 	Replies []string       `json:"replies"`
 	Calls   []llm.CallInfo `json:"calls"`
-	Verdict *judge.Verdict `json:"verdict,omitempty"`
+	Answer  *A             `json:"answer,omitempty"`
 	Error   string         `json:"error,omitempty"`
 }
 
 // outcome is what one job's paid call came back with.
-type outcome struct {
-	verdict *judge.Verdict
+type outcome[A any] struct {
+	answer  *A
 	replies []string       // every raw model reply, for the trace
 	calls   []llm.CallInfo // every exchange the backend reported
 	err     error          // the last attempt's
@@ -184,7 +187,7 @@ type outcome struct {
 
 // backendFor builds the backend one job calls: the run's backend on the
 // arm's model and request knobs, reporting every exchange to observe.
-func (b *batch) backendFor(arm Arm, observe func(llm.CallInfo)) (llm.Backend, error) {
+func (b *batch[A, R]) backendFor(arm Arm, observe func(llm.CallInfo)) (llm.Backend, error) {
 	return b.selectBackend(llm.Options{
 		Backend: judgeBackend, Model: arm.Model, Effort: arm.Effort,
 		Temperature: arm.Temperature, Observe: observe,
@@ -196,10 +199,10 @@ func (b *batch) backendFor(arm Arm, observe func(llm.CallInfo)) (llm.Backend, er
 var errBackend = errors.New("build backend")
 
 // call judges j's case once on its arm through the production path,
-// retrying transient provider failures with jittered backoff. judge.Run's
+// retrying transient provider failures with jittered backoff. The judge's
 // own contract retry stays in: the observer counts every HTTP call.
-func (b *batch) call(ctx context.Context, j job) outcome {
-	var o outcome
+func (b *batch[A, R]) call(ctx context.Context, j job) outcome[A] {
+	var o outcome[A]
 	be, err := b.backendFor(j.arm, func(ci llm.CallInfo) { o.calls = append(o.calls, ci) })
 	if err != nil {
 		o.err = fmt.Errorf("%w: %w", errBackend, err)
@@ -208,7 +211,7 @@ func (b *batch) call(ctx context.Context, j job) outcome {
 	rec := &recordingBackend{Backend: be}
 	for attempt := 1; ; attempt++ {
 		cctx, cancel := context.WithTimeout(ctx, callTimeout)
-		o.verdict, o.err = judge.Run(cctx, rec, j.c.Text)
+		o.answer, o.err = b.kind.ask(cctx, rec, j.c.Text)
 		cancel()
 		o.replies = rec.raws
 		if o.err == nil || ctx.Err() != nil || !transient(o.err, o.calls) ||
@@ -238,10 +241,10 @@ func cutShort(ctx context.Context, err error, calls []llm.CallInfo) bool {
 // record writes the trace of j's call and returns what the round saves:
 // the call, or an error row for a call that failed or was served by
 // another model.
-func (b *batch) record(j job, o outcome) jobResult {
+func (b *batch[A, R]) record(j job, o outcome[A]) jobResult[A] {
 	path := writeTrace(b.traceDir, j, o)
-	erow := func(class, msg string) jobResult {
-		return jobResult{Err: &ErrRow{
+	erow := func(class, msg string) jobResult[A] {
+		return jobResult[A]{Err: &ErrRow{
 			ID: j.c.ID, Variant: j.arm.ID, Rep: j.rep,
 			Class: class, Error: msg, Attempts: len(o.calls), Trace: path,
 		}}
@@ -256,8 +259,8 @@ func (b *batch) record(j job, o outcome) jobResult {
 			fmt.Sprintf("asked %q, served %q", j.arm.Model, last.Model),
 		)
 	}
-	c := callRecord{
-		Answer: *o.verdict, Model: last.Model, LatencyMS: last.Latency.Milliseconds(),
+	c := callRecord[A]{
+		Answer: *o.answer, Model: last.Model, LatencyMS: last.Latency.Milliseconds(),
 		Attempts: len(o.calls), Trace: path,
 	}
 	for _, ci := range o.calls {
@@ -265,13 +268,30 @@ func (b *batch) record(j job, o outcome) jobResult {
 		c.CompletionTokens += ci.CompletionTokens
 		c.ReasoningTokens += ci.ReasoningTokens
 	}
-	return jobResult{Call: &c}
+	return jobResult[A]{Call: &c}
 }
 
-// row builds the scored row of c, the call j made, with j's case as it is
-// now: its label, bucket and split, the grade against that label, and the
-// price of the recorded usage.
-func (j job) row(c callRecord) Row {
+// verdictEval is the judge's verdict on who wrote each passage.
+func verdictEval() evalKind[judge.Verdict, Row] {
+	return evalKind[judge.Verdict, Row]{
+		prompt: judge.SystemPrompt,
+		ask:    judge.Run,
+		logLine: func(v judge.Verdict) string {
+			return fmt.Sprintf("%-12s %.2f", v.Verdict, v.Confidence)
+		},
+		row:  verdictRow,
+		list: writeReview,
+		summary: func(w io.Writer, m runMeta, cases []Case, rows []Row, errs []ErrRow) {
+			writeSummary(w, m.RunID, m.Arms, cases, rows, errs, m.Reps)
+		},
+		oracle: printSynthetic,
+	}
+}
+
+// verdictRow builds the scored row of c, the call j made, with j's case as
+// it is now: its label, bucket and split, the grade against that label, and
+// the price of the recorded usage.
+func verdictRow(j job, c callRecord[judge.Verdict]) Row {
 	return Row{
 		ID: j.c.ID, Bucket: j.c.Bucket, Split: j.c.Split, Label: j.c.Label,
 		Variant: j.arm.ID, Rep: j.rep, Verdict: c.Answer.Verdict,
@@ -327,10 +347,10 @@ func servedMatches(asked, served string) bool {
 	return served == asked || strings.HasPrefix(served, asked+":")
 }
 
-func writeTrace(dir string, j job, o outcome) string {
-	t := trace{
+func writeTrace[A any](dir string, j job, o outcome[A]) string {
+	t := trace[A]{
 		Case: j.c.ID, Variant: j.arm.ID, Rep: j.rep, Arm: j.arm, Text: j.c.Text,
-		Replies: o.replies, Calls: o.calls, Verdict: o.verdict,
+		Replies: o.replies, Calls: o.calls, Answer: o.answer,
 	}
 	if o.err != nil {
 		t.Error = o.err.Error()

@@ -98,8 +98,9 @@ endpoint (loopback only unless `--allow-remote`). The default print-prompt
 backend and the MCP `humanizer_rewrite` tool build the prompt offline and
 are unaffected.
 
-`humanizer judge` or `humanizer_judge` fails while detection works: the
-judge is the one networked path. "No LLM backend configured" means neither
+`humanizer judge`, `humanizer_judge` or `humanizer_clarity` fails while
+detection works: the judge is the one networked path, and `judge --clarity`
+and `humanizer_clarity` use it too. "No LLM backend configured" means neither
 provider is set in the environment: `LITELLM_BASE_URL` (plus
 `LITELLM_API_KEY` when the proxy requires one) selects a LiteLLM proxy,
 `OPENROUTER_API_KEY` selects OpenRouter. An HTTP 401 or 404 from a proxy
@@ -108,6 +109,10 @@ and pass the Haiku 5.5 alias it shows through `HUMANIZER_MODEL`. Under the
 MCP sandbox a connection error means that host is not on the sandbox's
 allow-list (`network.allowedDomains` in `~/.config/srt/humanizer.json`);
 run the CLI from a shell, which is unsandboxed.
+
+A clarity run notes that findings were dropped: the model quoted words that
+are not in the text. The other findings stand. Run it again when most were
+dropped.
 
 `humanizer_detect_file` or `humanizer_scan_go` refuses a path: the MCP
 server runs sandboxed and reads only .md/.markdown/.txt/.go files under the

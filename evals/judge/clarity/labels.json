@@ -1,0 +1,128 @@
+[
+  {
+    "case": "ai-architecture-scheduler",
+    "kind": "name_change",
+    "quote": "the node",
+    "plainer": "the worker"
+  },
+  {
+    "case": "ai-cli-readme-intro",
+    "kind": "figure_of_speech",
+    "quote": "flow between machines like the tide: gently, predictably",
+    "plainer": "are copied between machines automatically"
+  },
+  {
+    "case": "ai-cli-readme-intro",
+    "kind": "figure_of_speech",
+    "quote": "people who live in the terminal",
+    "plainer": "people who do most of their work in the terminal"
+  },
+  {
+    "case": "ai-code-review-reply",
+    "kind": "figure_of_speech",
+    "quote": "more machinery",
+    "plainer": "more code"
+  },
+  {
+    "case": "ai-design-overview",
+    "kind": "name_change",
+    "quote": "original assets",
+    "plainer": "files"
+  },
+  {
+    "case": "ai-help-article",
+    "kind": "name_change",
+    "quote": "other members",
+    "plainer": "collaborators"
+  },
+  {
+    "case": "ai-library-concepts",
+    "kind": "name_change",
+    "quote": "distinct thresholds",
+    "plainer": "limits"
+  },
+  {
+    "case": "ai-library-concepts",
+    "kind": "name_change",
+    "quote": "computationally expensive operations",
+    "plainer": "actions"
+  },
+  {
+    "case": "ai-mailing-list-reply",
+    "kind": "figure_of_speech",
+    "quote": "common culprits",
+    "plainer": "common causes"
+  },
+  {
+    "case": "ai-mailing-list-reply",
+    "kind": "figure_of_speech",
+    "quote": "hits the filesystem hard",
+    "plainer": "puts a heavy load on the filesystem"
+  },
+  {
+    "case": "ai-meeting-notes",
+    "kind": "figure_of_speech",
+    "quote": "the two worst offenders",
+    "plainer": "the two tests that fail most often"
+  },
+  {
+    "case": "ai-meeting-notes",
+    "kind": "figure_of_speech",
+    "quote": "the 1.31 jump",
+    "plainer": "the upgrade to 1.31"
+  },
+  {
+    "case": "ai-onboarding-paragraph",
+    "kind": "figure_of_speech",
+    "quote": "hit the staging APIs",
+    "plainer": "call the staging APIs"
+  },
+  {
+    "case": "ai-postmortem-section",
+    "kind": "name_change",
+    "quote": "client services",
+    "plainer": "upstream services"
+  },
+  {
+    "case": "ai-pr-description",
+    "kind": "name_change",
+    "quote": "failing endpoints",
+    "plainer": "receivers"
+  },
+  {
+    "case": "ai-security-advisory",
+    "kind": "name_change",
+    "quote": "session identifiers",
+    "plainer": "session tokens"
+  },
+  {
+    "case": "ai-support-reply",
+    "kind": "name_change",
+    "quote": "these daily insights",
+    "plainer": "scheduled report"
+  },
+  {
+    "case": "ai-support-reply",
+    "kind": "name_change",
+    "quote": "scheduled dispatches",
+    "plainer": "automated deliveries"
+  },
+  {
+    "case": "ai-terse-engineer",
+    "kind": "figure_of_speech",
+    "quote": "Deploys were crawling today",
+    "plainer": "Deploys were slow today"
+  },
+  {
+    "case": "ai-terse-engineer",
+    "kind": "figure_of_speech",
+    "quote": "we paid for both at once",
+    "plainer": "both slowed the deploys at once"
+  },
+  {
+    "case": "ai-terse-engineer",
+    "kind": "figure_of_speech",
+    "quote": "it won't move under us",
+    "plainer": "it won't change without us knowing"
+  }
+]
