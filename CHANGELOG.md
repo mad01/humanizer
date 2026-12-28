@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.1](https://github.com/mad01/humanizer/compare/v0.25.0...v0.25.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* bound four artifact rules and reject unknown rule IDs ([#13](https://github.com/mad01/humanizer/issues/13)) ([ca1ef5d](https://github.com/mad01/humanizer/commit/ca1ef5decb7c4e0ecaac86b41de8be9d06d68dfc))
+
 ## [0.25.0](https://github.com/mad01/humanizer/compare/v0.24.1...v0.25.0) (2026-12-28)
 
 
