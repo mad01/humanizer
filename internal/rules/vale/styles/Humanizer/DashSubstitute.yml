@@ -12,5 +12,8 @@ level: error
 nonword: true
 tokens:
   - '\s--\s'
-  - '\w--\w'
+  # Whole words on both sides. Skips punycode hosts (xn--...) and names with an
+  # underscore (card__title--active). The lookahead leaves the second word for
+  # the next match, so both dashes in one--two--three are found.
+  - '\b(?!xn--)[^\W_]+--(?=[^\W_]+\b)'
   - '\s–\s'

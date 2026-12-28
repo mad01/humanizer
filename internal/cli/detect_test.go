@@ -123,6 +123,11 @@ func TestDetectCmdProfileErrors(t *testing.T) {
 			want: "at least 1, got 0",
 		},
 		{
+			name: "unknown rule",
+			args: []string{"--rule", "Humanizer.AIVocabulary", "--rule", "Humanizer.Nope"},
+			want: `unknown rule "Humanizer.Nope"`,
+		},
+		{
 			name: "unknown rule on the statistical path",
 			args: []string{"--statistical", "--rule", "Humanizer.Nope"},
 			want: `unknown statistical rule "Humanizer.Nope"`,
@@ -152,6 +157,36 @@ func TestDetectCmdProfileErrors(t *testing.T) {
 				t.Errorf("error = %v, want it to contain %q", err, tt.want)
 			}
 		})
+	}
+}
+
+// TestDetectUnknownRuleMatchesMCP checks that both front ends reject an unknown
+// rule ID with the same error, and that the CLI exits with its error code. The
+// text is blank, which a run without the check would call clean.
+func TestDetectUnknownRuleMatchesMCP(t *testing.T) {
+	const id = "Humanizer.Nope"
+	file := filepath.Join(t.TempDir(), "empty.md")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatalf("write draft: %v", err)
+	}
+	out, code, err := runRootCmd(t, "detect", "--rule", id, file)
+	if err == nil || code != 1 {
+		t.Fatalf("exit = %d, err = %v; want 1 and an error\n%s", code, err, out)
+	}
+	session := connectMCP(t)
+	for tool, args := range map[string]map[string]any{
+		"humanizer_detect":      {"text": "Some text.", "rules": []string{id}},
+		"humanizer_detect_file": {"path": file, "rules": []string{id}},
+	} {
+		res, callErr := session.CallTool(
+			context.Background(), &mcp.CallToolParams{Name: tool, Arguments: args})
+		if callErr != nil || !res.IsError {
+			t.Fatalf("call %s: %v, %+v; want a tool error", tool, callErr, res)
+		}
+		got := res.Content[0].(*mcp.TextContent).Text
+		if want := tool + ": " + err.Error(); got != want {
+			t.Errorf("%s error = %q, want %q", tool, got, want)
+		}
 	}
 }
 
