@@ -3,6 +3,8 @@ package rewrite
 import (
 	"regexp"
 	"strings"
+
+	"github.com/mad01/humanizer/internal/facts"
 )
 
 var tokenRE = regexp.MustCompile(`[A-Za-z0-9]+`)
@@ -53,10 +55,13 @@ func LexicalDivergence(original, candidate string) float64 {
 	return 1.0 - float64(inter)/float64(len(union))
 }
 
-// SelectCandidate picks the most lexically diverged rewrite, gently penalising
-// extreme length drift. Returns the winner and every candidate's score.
-func SelectCandidate(original string, candidates []string) (string, []float64) {
+// SelectCandidate picks the rewrite that lost the fewest facts. Among those it
+// picks the most lexically diverged one, gently penalising extreme length
+// drift. Returns the winner, every candidate's score and the number of facts
+// each one lost.
+func SelectCandidate(original string, candidates []string) (string, []float64, []int) {
 	scores := make([]float64, len(candidates))
+	missing := make([]int, len(candidates))
 	bestIdx := 0
 	for i, cand := range candidates {
 		score := LexicalDivergence(original, cand)
@@ -67,12 +72,14 @@ func SelectCandidate(original string, candidates []string) (string, []float64) {
 			}
 		}
 		scores[i] = score
-		if score > scores[bestIdx] {
+		missing[i] = len(facts.Compare(original, cand).Missing)
+		if missing[i] < missing[bestIdx] ||
+			(missing[i] == missing[bestIdx] && score > scores[bestIdx]) {
 			bestIdx = i
 		}
 	}
 	if len(candidates) == 0 {
-		return "", scores
+		return "", scores, missing
 	}
-	return candidates[bestIdx], scores
+	return candidates[bestIdx], scores, missing
 }

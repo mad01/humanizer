@@ -17,9 +17,9 @@ The watermark side (`lint`, `fix`, `rewrite`) is separate from the AI-writing de
 
 ### Style pack
 
-The Humanizer style pack ships embedded in the binary under `internal/rules/vale/styles/Humanizer/`. It contains 57 rules. Most come from Wikipedia's "Signs of AI writing" and the fiction-prose tells surfaced by StoryScope ([arXiv:2604.03136](https://arxiv.org/abs/2604.03136)). The `clarity` category covers long sentences, long or dense paragraphs, plain words, and acronyms never spelled out. It is drawn from write-good, the Red Hat and Microsoft style guides, and Vale's Std and Voices packages. ParagraphReadingEase scores per paragraph on vale 3.21 or newer; older builds score the whole document:
+The Humanizer style pack ships embedded in the binary under `internal/rules/vale/styles/Humanizer/`. It contains 62 rules. Most come from Wikipedia's "Signs of AI writing" and the fiction-prose tells surfaced by StoryScope ([arXiv:2604.03136](https://arxiv.org/abs/2604.03136)). The `clarity` category covers long sentences, long or dense paragraphs, plain words, hidden verbs, noun stacks, double negatives, and acronyms never spelled out. It is drawn from write-good, the Red Hat and Microsoft style guides, and Vale's Std and Voices packages. The HiddenVerbs swaps and part of the PlainWords swaps come from [PlainLanguage](https://github.com/vale-cli/PlainLanguage) (MIT; the license ships with the pack in `NOTICE`). ParagraphReadingEase scores per paragraph on vale 3.21 or newer; older builds score the whole document:
 
-AcronymFirstUse, AIVocabulary, AphoristicClosure, AssistantArtifacts, BoldOveruse, ChatGPTArtifacts, CitationArtifacts, ClosingRitualPhrases, CollaborativeArtifacts, ContractionAvoidance, CopulaAvoidance, CurlyQuotes, DashSubstitute, EmbodiedEmotionCliche, EmDashOveruse, EmojiDecoration, ExcessiveHedging, FalseBothSidesHedge, FalseConcession, FalseRanges, FalseVulnerability, FillerBoilerplate, FillerPhrases, FiveParagraphStructure, FormulaicChallenges, FragmentedHeader, GenericConclusion, HashtagStuffing, HyphenatedPairOveruse, InfomercialHooks, InlineHeaderList, KnowledgeCutoff, LetsConstructions, NarratorMoralizing, NegativeParallelism, NotabilityInflation, ParagraphLength, ParagraphReadingEase, ParticipialTailExtended, PassiveVoice, PersuasiveAuthority, PlainWords, PromotionalVocab, QuietAcceptanceEnding, RhetoricalTransitions, RuleOfThree, SentenceLength, SignificanceInflation, Signposting, StockSensoryImagery, SuperficialIng, Sycophancy, TailingNegation, TitleCaseHeadings, UnfilledPlaceholders, UTMParameters, VagueAttribution
+AcronymFirstUse, AIVocabulary, AphoristicClosure, AssistantArtifacts, BoldOveruse, ChatGPTArtifacts, CitationArtifacts, ClosingRitualPhrases, CollaborativeArtifacts, ContractionAvoidance, CopulaAvoidance, CurlyQuotes, DashSubstitute, DoubleNegative, EmbodiedEmotionCliche, EmDashOveruse, EmojiDecoration, ExcessiveHedging, FalseBothSidesHedge, FalseConcession, FalseRanges, FalseVulnerability, FillerBoilerplate, FillerPhrases, FiveParagraphStructure, FormulaicChallenges, FragmentedHeader, GenericConclusion, HashtagStuffing, HiddenVerbs, HyphenatedPairOveruse, ImportanceFlag, InfomercialHooks, InlineHeaderList, KnowledgeCutoff, LetsConstructions, NarratorMoralizing, NegativeParallelism, NotabilityInflation, NoTradeoffPromise, NounStack, ParagraphLength, ParagraphReadingEase, ParticipialTailExtended, PassiveVoice, PersuasiveAuthority, PlainWords, PromotionalVocab, QuietAcceptanceEnding, RhetoricalTransitions, RuleOfThree, SentenceLength, SignificanceInflation, Signposting, StockSensoryImagery, SuperficialIng, Sycophancy, TailingNegation, TitleCaseHeadings, UnfilledPlaceholders, UTMParameters, VagueAttribution
 
 Rule metadata (ID, category, severity, rationale, before/after examples) comes from `# humanizer-*` comment headers in each YAML file, served by both the CLI (`rules explain`) and the MCP tools.
 
@@ -206,7 +206,7 @@ Reads from stdin when you omit the file argument or pass `-`.
 | Flag | Description |
 |---|---|
 | `--min-severity` | Filter findings below this level: `suggestion`, `warning`, `error` |
-| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`). With `--statistical` it takes the ID of a statistical rule; any other ID is an error, and so is a whole-text rule the profile does not run |
+| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`). An unknown rule ID is an error. With `--statistical` it takes the ID of a statistical rule; any other ID is an error, and so is a whole-text rule the profile does not run |
 | `--profile` | Experimental: use the limits for this type of text (`message`, `blog`, `doc`, `pr`; see Text-type profiles above). With `--statistical` it adds the whole-text checks |
 | `--statistical` | Run statistical checks instead of vale span rules (sentence uniformity, contraction rate, anaphora) |
 | `--max-words` | Experimental: the word budget in place of the profile's own. Needs `--statistical --profile message` |
@@ -421,13 +421,50 @@ humanizer rewrite draft.md --backend ollama -o draft.rewritten.md
 | `--model` | Model name (required for the model backends) |
 | `--base-url` | Backend base URL (default `http://127.0.0.1:11434`) |
 | `--allow-remote` | Allow non-loopback backend hosts (default: deny) |
-| `--candidates` | Generate N candidates and keep the most lexically diverged |
+| `--candidates` | Generate N candidates. The one that lost the fewest facts wins; among equals, the most lexically diverged |
 | `--temperature` | Sampling temperature (default 0.9) |
 | `--no-layer-a-after` | Skip the Layer A scrub on model output |
 | `-o`, `--output` | Write the result here (default: stdout) |
 | `--json-stats` | Emit the info block as JSON on stderr |
 
 The default `print-prompt` backend calls no model; it returns the prompt so you or the calling agent produce the rewrite. The `ollama` and `openai-compatible` backends send text off-process: non-loopback hosts are refused unless `--allow-remote` (or `WATERMARKS_REWRITE_ALLOW_REMOTE=1`) is set. Redirects are refused so the API-key header can't be forwarded to an unvalidated host, and the key is read from `WATERMARKS_REWRITE_API_KEY` only, never a flag. Prefer a rewrite model different from the suspected origin; rewriting with the origin model can re-stamp the text.
+
+After a run with a model backend, the command runs the same check as `humanizer facts` on the input and the rewrite. The list of lost and added facts goes to stderr. With `--json-stats` it is the `facts` field of the info block. With `--strength code` a renamed variable counts as a missing name.
+
+### facts
+
+A rewrite that reads better can also say something else. `facts` compares the text before and after a rewrite and lists the hard facts that went missing or were added. It calls no model.
+
+```sh
+humanizer facts draft.md draft.rewritten.md
+pbpaste | humanizer facts --json draft.md -
+```
+
+```
+missing  date    line 4     1 -> 0  2026-11-09
+missing  number  line 9     2 -> 1  6,900
+added    date               0 -> 1  2026-11-19
+2 missing, 1 added (41 facts before, 40 after)
+```
+
+| Kind | What it matches | Read as the same |
+|---|---|---|
+| `number` | integers, decimals, percentages, versions, numbers with a unit or currency; both ends of a range | `1,000` and `1000`, `three` and `3`, `5%` and `5 percent`, `10ms` and `10 milliseconds` |
+| `date` | dates, years, clock times | `2026-12-28` and `Dec 28, 2026`, `3 pm` and `15:00` |
+| `url`, `email` | web and email addresses | |
+| `code` | inline code and fenced blocks, compared exactly | a block with another indent or language tag |
+| `quote` | text of four words or more in double quotes, compared exactly | other line breaks, curly and straight marks, a final comma or period |
+| `name` | capitalized words that do not start a sentence, acronyms, and identifiers such as `humanizer_detect`, `internal/rules/vale.go` or `MAD-12` | |
+
+A fact that stood twice and now stands once is missing too, and the output shows both counts. So a name that became "it" is on the list. The check compares facts and not meaning: "rose 5%" and "fell 5%" pass.
+
+It can miss a fact. A name that only ever starts a sentence is found without its first word, or not at all when it is one word. "one" and "zero" are not facts of their own. `org/repo` with plain words on both sides of one slash reads as a choice, like "read/write".
+
+| Flag | Description |
+|---|---|
+| `--json` | Emit the result as JSON (same shape as the `humanizer_fact_diff` MCP tool) |
+
+Exit codes: 0 nothing missing, 1 a fact is missing, 2 error. An added fact alone does not fail the check. Read it anyway, because an added number is an invented one until you know its source.
 
 ### version
 
@@ -454,7 +491,7 @@ claude mcp add --scope user humanizer -- humanizer mcp
 
 On a ralph-managed machine, skip the manual command: MCP registration is machine-private wiring that ships from the consuming repo's companion recipe ([thismoon ADR-0006](https://github.com/mad01/thismoon/blob/main/docs/adr/0006-recipe-layering-and-platform-deps.md)).
 
-The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and communicates over stdio. It exposes fifteen tools:
+The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and communicates over stdio. It exposes sixteen tools:
 
 | Tool | Description |
 |---|---|
@@ -473,6 +510,7 @@ The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk)
 | `humanizer_lint` | Report invisible-Unicode / space-homoglyph watermark carriers (offline) |
 | `humanizer_fix` | Scrub those carriers; returns cleaned text + stats (offline) |
 | `humanizer_rewrite` | Build a rewrite prompt for statistical watermarks (offline; network backends are CLI-only) |
+| `humanizer_fact_diff` | List the hard facts a rewrite lost or added (offline) |
 
 The consuming repo registers the server with the MCP host; in that setup it runs under an srt sandbox (see Sandbox below).
 
@@ -526,9 +564,11 @@ Module path: `github.com/mad01/humanizer`. The shared `kit/` and `buildinfo` pac
 
 1. Copy an existing `.yml` from `internal/rules/vale/styles/Humanizer/` as a template.
 2. Edit the rule, keeping the `# humanizer-*` comment block intact (used by `rules explain`).
-3. Run the tests: the metadata tests parse every YAML and catch malformed headers.
-4. Check that `vale` picks it up: `humanizer detect --rule Humanizer.YourRule testdata/ai_sample.md`
-5. Build and install: `make build && make install`
+3. Give the rule a `tests:` list, as the last key of the file, with a case it must fire on and a case it must leave alone. NounStack.yml has examples.
+4. Run the tests: the metadata tests parse every YAML and catch malformed headers, and the case test runs `vale test`.
+5. Measure the rule on human text with the [hit-rate runner](evals/hitrate/README.md). One that fires on more than about one text in five is too wide.
+6. Check that `vale` picks it up: `humanizer detect --rule Humanizer.YourRule testdata/ai_sample.md`
+7. Build and install: `make build && make install`
 
 **Change-and-see loop:**
 
@@ -551,7 +591,7 @@ make test
 # or: go test ./...
 ```
 
-The test suite includes metadata validation for every YAML header and concurrent-detection race checks.
+The test suite includes metadata validation for every YAML header, the cases in the rule files, and concurrent-detection race checks. The tests that need `vale` are skipped when it is not installed.
 
 ## Docs
 

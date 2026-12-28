@@ -38,7 +38,8 @@ pack's own.
 - `--min-severity` (string, default `""`): filter findings below this level
   (`suggestion`, `warning`, `error`).
 - `--rule` (string list, default none, repeatable): restrict detection to
-  these rule IDs, e.g. `--rule Humanizer.AIVocabulary`. With
+  these rule IDs, e.g. `--rule Humanizer.AIVocabulary`. An unknown rule ID
+  is an error. With
   `--statistical`, an ID that is no statistical rule is an error, and so is
   a whole-text rule that the profile does not run.
 - `--profile` (string, default `""`, experimental): use the sentence and
@@ -158,7 +159,8 @@ below.
 - `--temperature` (float, default `0.9`): sampling temperature for the
   backend.
 - `--candidates` (int, default `1`): number of rewrite candidates to
-  generate and score, keeping the most lexically diverged.
+  generate. The one that lost the fewest facts wins. Among equals it is the
+  most lexically diverged one.
 - `--no-layer-a-after` (bool, default `false`): skip the Layer A scrub on
   model output.
 - `-o`, `--output` (string, default `""`): write the result here instead of
@@ -168,6 +170,11 @@ below.
 
 There is deliberately no `--api-key` flag: a key on argv leaks through `ps`
 and shell history. Set `WATERMARKS_REWRITE_API_KEY` instead.
+
+### `facts`
+
+- `--json` (bool, default `false`): emit the result as JSON, the same shape
+  `humanizer_fact_diff` returns over MCP.
 
 ## Environment variables
 

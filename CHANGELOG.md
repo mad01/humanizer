@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.27.0](https://github.com/mad01/humanizer/compare/v0.26.0...v0.27.0) (2026-12-28)
+
+
+### Features
+
+* check that facts survive a rewrite ([#15](https://github.com/mad01/humanizer/issues/15)) ([9a4253e](https://github.com/mad01/humanizer/commit/9a4253e5bb1569c52c8bc175ef32320f46fd37b5))
+
+## [0.26.0](https://github.com/mad01/humanizer/compare/v0.25.1...v0.26.0) (2026-12-28)
+
+
+### Features
+
+* add clarity rules, rule tests and a hit-rate run ([#14](https://github.com/mad01/humanizer/issues/14)) ([3f54c26](https://github.com/mad01/humanizer/commit/3f54c264d4b6d428f39b1ede3bb53ad7f5070f3d))
+
+## [0.25.1](https://github.com/mad01/humanizer/compare/v0.25.0...v0.25.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* bound four artifact rules and reject unknown rule IDs ([#13](https://github.com/mad01/humanizer/issues/13)) ([ca1ef5d](https://github.com/mad01/humanizer/commit/ca1ef5decb7c4e0ecaac86b41de8be9d06d68dfc))
+
+## [0.25.0](https://github.com/mad01/humanizer/compare/v0.24.1...v0.25.0) (2026-12-28)
+
+
+### Features
+
+* add text-type profiles and move the pack to Vale 3.33.2 ([#11](https://github.com/mad01/humanizer/issues/11)) ([50fd469](https://github.com/mad01/humanizer/commit/50fd4694e1e4de0fdc455289b870bdfa8ae24339))
+
 ## [0.24.1](https://github.com/mad01/humanizer/compare/v0.24.0...v0.24.1) (2026-12-24)
 
 

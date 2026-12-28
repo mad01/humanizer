@@ -48,6 +48,8 @@ The alternatives were not recorded.
     2026-12-28 `judge --clarity --json` and `humanizer_clarity` both return
     `judge.Clarity`, with the dropped findings counted in `notes`.
     `TestJudgeJSONMatchesMCP` compares both pairs.
+  - `facts --json` and `humanizer_fact_diff` both return `facts.Diff`
+    (added 2026-12-28).
 - Where both front ends can use one Go type, they do: `rules.Summary` for
   every summary (a total plus counts by severity, by category and by rule),
   and `narrative.Rubric` for the rubric.
