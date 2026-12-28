@@ -63,6 +63,16 @@ To re-sign after a manual copy:
 make resign BIN=~/code/bin/humanizer
 ```
 
+### With mise
+
+[mise](https://mise.jdx.dev) installs the released binary, macOS arm64 only:
+
+```sh
+mise use -g github:mad01/humanizer
+```
+
+mise installs the binary and nothing else. Detection also needs `vale` ([Dependencies](#dependencies)), and the skill and MCP server come from the [Claude Code plugin](#claude-code-plugin).
+
 ### From a release
 
 Each release, tagged `vX.Y.Z`, carries the binary as `humanizer_vX.Y.Z_darwin_arm64.tar.gz`, the MCP bundle `humanizer_vX.Y.Z_darwin_arm64.mcpb`, a `checksums.txt` over both, and `checksums.txt.bundle`, a keyless cosign signature of the checksums. Verify a download before you unpack it:
