@@ -43,7 +43,11 @@ from WATERMARKS_REWRITE_API_KEY only, never a flag.
 Prefer a rewrite model different from the suspected origin model; rewriting with
 the origin model can re-stamp the text. Residual risk is lower for short,
 predictable text and higher for long, high-entropy prose: no tool can certify a
-vendor detector will fail.`,
+vendor detector will fail.
+
+A model backend can lose or invent a fact. The command compares the rewrite
+with the input and lists both on stderr, the same check as "humanizer facts".
+With more than one candidate, the one that lost the fewest facts wins.`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runRewrite,
 }
@@ -68,7 +72,7 @@ func init() {
 	rewriteCmd.Flags().
 		Float64Var(&rewriteTemperature, "temperature", 0.9, "sampling temperature for the backend")
 	rewriteCmd.Flags().
-		IntVar(&rewriteCandidates, "candidates", 1, "number of rewrite candidates to generate and score")
+		IntVar(&rewriteCandidates, "candidates", 1, "number of rewrite candidates to generate; the fewest lost facts win, then the score")
 	rewriteCmd.Flags().
 		BoolVar(&rewriteNoLayerA, "no-layer-a-after", false, "skip the Layer A scrub on model output")
 	rewriteCmd.Flags().
@@ -131,5 +135,8 @@ func runRewrite(cmd *cobra.Command, args []string) error {
 	}
 	fmt.Fprintf(errw, "backend=%s strength=%s mode=%s chars %d->%d\n",
 		info.Backend, info.Strength, info.Mode, info.InputChars, info.OutputChars)
+	if info.Facts != nil {
+		printFacts(errw, *info.Facts)
+	}
 	return nil
 }

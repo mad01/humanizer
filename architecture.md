@@ -16,7 +16,8 @@ at all.
 ```
 cmd/humanizer/       entrypoint; delegates to internal/cli
 internal/cli/        cobra command tree: root, detect, judge, scan, profile,
-                     rules, narrative, lint, fix, rewrite, mcp, docs, version
+                     rules, narrative, lint, fix, rewrite, facts, mcp, docs,
+                     version
 internal/goscan/     Go source prose extraction: goscan.go (walk plus the
                      file filters), extract.go (one go/ast visitor per
                      extraction site), document.go (a file's blocks joined
@@ -41,12 +42,14 @@ internal/scrub/      Layer A watermark scrub: carrier tables, Inspect (lint),
 internal/rewrite/    Layer B watermark rewrite: prompt.go (BuildPrompt),
                      select.go (candidate scoring), backend.go (hardened
                      ollama/openai HTTP), rewrite.go (orchestration)
+internal/facts/      fact check of a rewrite: Compare takes the text before
+                     and after and lists the facts lost and added. Pure
 internal/mcpserver/  server.go plus one tools_*.go file per tool group
 testdata/            ai_sample.md / human_sample.md fixtures
 ```
 
-`internal/rules`, `internal/voice`, `internal/scrub`, and `internal/rewrite`
-hold all the logic; `internal/cli` and `internal/mcpserver` are thin frontends
+`internal/rules`, `internal/voice`, `internal/scrub`, `internal/rewrite`, and
+`internal/facts` hold all the logic; `internal/cli` and `internal/mcpserver` are thin frontends
 over the same functions, so CLI and MCP results never diverge.
 
 The watermark half (`internal/scrub`, `internal/rewrite`) is a Go port of
@@ -108,6 +111,14 @@ lines out of the prose and fills `Profile.Layout` with heading, list-item and
 table-row counts. The counts
 are for comparing a draft's layout to a reference text; nothing scores them.
 
+Fact check (`facts` / `humanizer_fact_diff`): `facts.Compare` reads both texts
+into numbers, dates, addresses, code, quotes and names, and compares them as
+multisets. It runs the Layer A scrub over both sides first, so `fix` never
+changes a fact. A capitalized word is a name when either text proves it away
+from the start of a sentence, so the names are counted after both texts are
+read. `rewrite.Rewrite` runs the same function on the output of a model
+backend, and `SelectCandidate` uses the number of lost facts as its first key.
+
 Rule metadata: `metadata.go` parses the `# humanizer-*` comment headers of
 every embedded YAML once and serves them to `rules list` / `rules explain`
 and the matching MCP tools.
@@ -132,17 +143,17 @@ CLI: `detect [file]` (flags `--min-severity`, `--rule`, `--profile`,
 takes a path rather than stdin, defaulting to the current directory),
 `profile [file]` (`--diff`, `--markdown`, `--json`), `rules list`
 (`--category`, `--json`), `rules explain <rule_id>`, `rules profiles`, and
-`narrative` (`--prompt`, `--json`). The CLI also has `lint`, `fix`, `rewrite`, `docs`,
-`mcp`, and `version [-o json]` (the bare version token, or the four-key
+`narrative` (`--prompt`, `--json`). The CLI also has `lint`, `fix`, `rewrite`,
+`facts <before-file> <after-file>` (`--json`), `docs`, `mcp`, and `version [-o json]` (the bare version token, or the four-key
 build metadata object shared across the repo's components). All text commands
 read stdin when the file argument is omitted or `-`.
 
-MCP: `humanizer mcp` starts a stdio server (MCP Go SDK) exposing fourteen
+MCP: `humanizer mcp` starts a stdio server (MCP Go SDK) exposing fifteen
 tools: `humanizer_status`, `humanizer_detect`, `humanizer_detect_file`,
 `humanizer_scan_go`, `humanizer_detect_statistical`, `humanizer_rules_list`,
 `humanizer_rules_explain`, `humanizer_narrative_rubric`, `humanizer_judge`,
 `humanizer_voice_profile`, `humanizer_voice_diff`, `humanizer_lint`,
-`humanizer_fix`, `humanizer_rewrite`. Handlers call the same internal
+`humanizer_fix`, `humanizer_rewrite`, `humanizer_fact_diff`. Handlers call the same internal
 functions as the CLI. When the consuming repo registers the server it
 runs under an srt sandbox (`~/.config/srt/humanizer.json`, launched through
 `srt-run`): no network, and `humanizer_detect_file`/`humanizer_scan_go`

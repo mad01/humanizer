@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mad01/humanizer/internal/facts"
 	"github.com/mad01/humanizer/internal/scrub"
 )
 
@@ -51,6 +52,12 @@ type Info struct {
 	Mode            string       `json:"mode"`
 	Candidates      int          `json:"candidates,omitempty"`
 	CandidateScores []float64    `json:"candidate_scores,omitempty"`
+	// CandidateMissing is the number of facts each candidate lost. The fewest
+	// win, before the score.
+	CandidateMissing []int `json:"candidate_missing_facts,omitempty"`
+	// Facts is what the chosen rewrite lost and added. The print-prompt
+	// backend makes no rewrite, so it has none.
+	Facts           *facts.Diff  `json:"facts,omitempty"`
 	LayerAAfter     *scrub.Stats `json:"layer_a_after,omitempty"`
 	Warning         string       `json:"warning,omitempty"`
 	Note            string       `json:"note,omitempty"`
@@ -118,8 +125,7 @@ func Rewrite(text string, opts Options) (string, Info, error) {
 	out := outs[0]
 	if len(outs) > 1 {
 		info.Candidates = n
-		best, scores := SelectCandidate(text, outs)
-		out, info.CandidateScores = best, scores
+		out, info.CandidateScores, info.CandidateMissing = SelectCandidate(text, outs)
 	}
 
 	if opts.LayerAAfter {
@@ -128,6 +134,8 @@ func Rewrite(text string, opts Options) (string, Info, error) {
 		info.LayerAAfter = &stats
 	}
 
+	diff := facts.Compare(text, out)
+	info.Facts = &diff
 	info.OutputChars = len(out)
 	info.Mode = "rewritten"
 	info.Note = "Layer B is best-effort against statistical token-sampling watermarks; " +

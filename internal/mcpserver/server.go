@@ -31,6 +31,7 @@ func New(version string) *mcp.Server {
 	registerVoiceTools(s)
 	registerScrubTools(s)
 	registerRewriteTools(s)
+	registerFactTools(s)
 
 	return s
 }

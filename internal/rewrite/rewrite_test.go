@@ -1,8 +1,10 @@
 package rewrite
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -88,6 +90,9 @@ func TestPrintPromptBackend(t *testing.T) {
 	if info.Temperature != 0.9 {
 		t.Fatalf("temperature = %v", info.Temperature)
 	}
+	if info.Facts != nil {
+		t.Fatalf("facts = %+v, want none: a prompt is no rewrite", info.Facts)
+	}
 }
 
 func TestPrintPromptIgnoresCandidates(t *testing.T) {
@@ -129,7 +134,7 @@ func TestLexicalDivergenceEmptyInputs(t *testing.T) {
 }
 
 func TestSelectCandidatePrefersMoreDivergent(t *testing.T) {
-	best, scores := SelectCandidate(
+	best, scores, _ := SelectCandidate(
 		"the cat sat on the mat",
 		[]string{"the cat sat on the mat", "the dog sat on the mat", "alpha beta gamma delta"},
 	)
@@ -138,6 +143,91 @@ func TestSelectCandidatePrefersMoreDivergent(t *testing.T) {
 	}
 	if len(scores) != 3 {
 		t.Fatalf("scores len = %d", len(scores))
+	}
+}
+
+// TestSelectCandidateKeepsFacts pins the order of the keys: the fewest lost
+// facts first, then the score.
+func TestSelectCandidateKeepsFacts(t *testing.T) {
+	const original = "The run took 40 minutes on 3 machines in Berlin."
+	tests := []struct {
+		name        string
+		candidates  []string
+		want        int
+		wantMissing []int
+	}{
+		{
+			name: "a faithful rewrite beats a more diverged one",
+			candidates: []string{
+				"Everything finished quickly across several big servers somewhere abroad.",
+				"The run took 40 minutes on three machines in Berlin.",
+			},
+			want:        1,
+			wantMissing: []int{3, 0},
+		},
+		{
+			name: "fewer lost facts beat more",
+			candidates: []string{
+				"Everything finished quickly across several big servers in Berlin.",
+				"The run took 40 minutes on several machines in Berlin.",
+			},
+			want:        1,
+			wantMissing: []int{2, 1},
+		},
+		{
+			name: "the score decides between equals",
+			candidates: []string{
+				"The run took 40 minutes on 3 machines in Berlin, yes.",
+				"In Berlin, 3 machines needed 40 minutes for it.",
+			},
+			want:        1,
+			wantMissing: []int{0, 0},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			best, _, missing := SelectCandidate(original, tt.candidates)
+			if best != tt.candidates[tt.want] {
+				t.Errorf("best = %q, want %q", best, tt.candidates[tt.want])
+			}
+			if !slices.Equal(missing, tt.wantMissing) {
+				t.Errorf("missing = %v, want %v", missing, tt.wantMissing)
+			}
+		})
+	}
+}
+
+// TestRewriteReportsFacts runs a model backend that answers with one rewrite
+// after the other, and checks the winner and what Info says about its facts.
+func TestRewriteReportsFacts(t *testing.T) {
+	answers := []string{"It was over soon.", "After 40 minutes it was over, on 2 machines."}
+	calls := 0
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		body := map[string]any{"message": map[string]string{"content": answers[calls%len(answers)]}}
+		calls++
+		_ = json.NewEncoder(w).Encode(body)
+	}))
+	defer model.Close()
+
+	opts := defaultOpts()
+	opts.Backend, opts.Model, opts.BaseURL = Ollama, "m", model.URL
+	opts.Candidates = len(answers)
+	out, info, err := Rewrite("The run took 40 minutes.", opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != answers[1] {
+		t.Errorf("out = %q, want the candidate that kept the 40 minutes", out)
+	}
+	if !slices.Equal(info.CandidateMissing, []int{1, 0}) {
+		t.Errorf("candidate missing = %v, want [1 0]", info.CandidateMissing)
+	}
+	if info.Facts == nil {
+		t.Fatal("info has no facts")
+	}
+	if len(info.Facts.Missing) != 0 || len(info.Facts.Added) != 1 ||
+		info.Facts.Added[0].Value != "2" {
+		t.Errorf("facts = %+v, want only the 2 added", info.Facts)
 	}
 }
 

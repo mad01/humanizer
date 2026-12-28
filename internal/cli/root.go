@@ -18,6 +18,7 @@ Subcommands:
   ste      Check an agent brief or report against the STE-lite rules.
   profile  Compute a voice profile (sentence stats, punctuation density).
   rules    List or explain the supported detection rules.
+  facts    List the hard facts a rewrite lost or added.
   mcp      Start the MCP stdio server for Claude Code.
   version  Print the build this binary came from.
 

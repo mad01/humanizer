@@ -24,6 +24,7 @@ Tools exposed:
   humanizer_rules_explain  Full metadata + examples for one rule.
   humanizer_voice_profile  Quantitative voice profile of a text sample.
   humanizer_voice_diff     Metric-by-metric delta between two samples.
+  humanizer_fact_diff      Hard facts a rewrite lost or added.
 
 Register with Claude Code:
   claude mcp add --scope user humanizer -- humanizer mcp`,
