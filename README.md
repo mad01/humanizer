@@ -9,7 +9,7 @@ It also lints and fixes the invisible watermark carriers that get embedded in te
 Detection is purely deterministic. The tool flags patterns; rewriting is left to the calling agent. Two independent paths cover different tells:
 
 - Vale span rules: the embedded style pack matches specific phrasing and reports a line/column span.
-- Statistical detector: whole-sample checks (sentence-length uniformity, contraction rate, type-token ratio, short-text em-dash, long-text em-dash density, semicolon absence, heading density, anaphora) catch structural tells that no single sentence exhibits. Each is gated on a minimum sample size.
+- Statistical detector: whole-sample checks (sentence-length uniformity, contraction rate, semicolon absence, heading density, anaphora) catch structural tells that no single sentence exhibits. Two more (short-text em-dash, long-text em-dash density) apply a house style rule. Each is gated on a minimum sample size.
 
 Run both for full coverage.
 
@@ -25,7 +25,7 @@ Rule metadata (ID, category, severity, rationale, before/after examples) comes f
 
 ### Simplified Technical English (STE) style
 
-**Experimental.** The STE style, the `ste` command, the `profile`, `repo` and `path` parameters of `humanizer_detect`, and the generated glossary rule are new and may change or go away. The default detect path is not affected.
+**Experimental.** The STE style, the `ste` command, the `procedure` and `description` profiles, the `repo` and `path` parameters of `humanizer_detect`, and the generated glossary rule are new and may change or go away. The default detect path is not affected.
 
 A second style checks messages that one agent writes for another: task briefs, steps, status reports. It follows Simplified Technical English (STE), the controlled language that the AeroSpace and Defence Industries Association of Europe (ASD) publishes as ASD-STE100 for maintenance manuals. Six rules live under `internal/rules/vale/styles/STE/`, and humanizer generates a seventh for each repo:
 
@@ -39,15 +39,59 @@ A second style checks messages that one agent writes for another: task briefs, s
 | AuxiliaryChain | both | A helping-verb chain: will be, has been, have been, had been, being (IngForm leaves "being" to this rule) |
 | Glossary | both | A synonym that a CONTEXT.md glossary bans, at suggestion level |
 
-A profile picks the rule set: `procedure` for instructions, `description` for reports and summaries. Each rule names its profiles in a `# humanizer-profile` header. The default detect path never loads the STE style, so `humanizer detect` and a `humanizer_detect` call without a profile report what they did before.
+An STE profile picks the rule set: `procedure` for instructions, `description` for reports and summaries. Each rule names its profiles in a `# humanizer-profile` header. The default detect path never loads the STE style, so `humanizer detect` and a `humanizer_detect` call without a profile report what they did before.
 
 The Glossary rule is not embedded. Given a repo path, humanizer reads every CONTEXT.md under it and skips dot-directories, `vendor`, `node_modules` and `testdata`. Each synonym on an `_Avoid_:` line becomes a case-insensitive substitution to its bold term. A glossary scopes a word to one sense, so a Glossary hit asks you to check the sense. It isn't an error.
 
 A CONTEXT.md applies to its own directory and everything below it, and the root one applies to the whole repo. The rule for a file holds only the glossaries on that file's path. A word that `services/present/CONTEXT.md` bans isn't flagged in `tools/`. A word that one glossary bans isn't flagged where a glossary on the file's path defines it as a term. Text with no location in the repo, such as stdin without `--path`, gets every glossary, and a synonym that is a term in any of them is dropped.
 
-The generator skips what the rule could never match, with a warning on stderr (the `notes` field over MCP). An unclosed `(` makes the rest of its line a note. A synonym that starts or ends with a non-word character, such as `--force` or `[x]`, is skipped too, because vale wraps every swap key in word boundaries.
+The generator skips what the rule could never match, with a warning on stderr and in the `notes` field of the JSON. An unclosed `(` makes the rest of its line a note. A synonym that starts or ends with a non-word character, such as `--force` or `[x]`, is skipped too, because vale wraps every swap key in word boundaries.
 
 Version one has known limits. It has no noun-cluster rule, and the official STE dictionary is not vendored. IngForm is a regex, so an -ing noun outside its exceptions list still fires.
+
+### Text-type profiles
+
+**Experimental.** The names, the caps and the `profile` option may change or go away.
+
+A chat message needs shorter sentences and paragraphs than a design doc. A text-type profile runs the whole Humanizer pack with length caps for one type of text. The statistical detector adds limits on the text as a whole:
+
+| Profile | For | Words in a sentence | Words in a paragraph | Whole text (statistical) |
+|---|---|---|---|---|
+| `message` | chat messages and comments | 25 | 70 | at most 120 words, no headings or bold |
+| `blog` | blog posts | 30 | 150 | mean sentence length at most 18 words, nine in ten sentences at most 32 words, at most 3 headings per 1000 words, no question headings, no section ending of 6 words or fewer |
+| `doc` | READMEs, guides and design docs | 30 | 150 | none |
+| `pr` | pull request descriptions | 25 | 70 | none |
+
+The caps change SentenceLength and ParagraphLength only. Every other rule reports what it reports without a profile, and a finding from a capped rule names the cap. `blog` and `doc` have the same caps as a run without a profile today.
+
+A full check of one type of text takes two runs, because the two paths look at different things:
+
+```bash
+humanizer detect --profile message reply.md
+humanizer detect --profile message --statistical reply.md
+```
+
+Over MCP, pass `profile` to `humanizer_detect` or `humanizer_detect_file`, and to `humanizer_detect_statistical`. A text-type profile runs no glossary, so `repo` or `path` with one is an error. An STE rule ID with one is an error too, and so is an STE profile on the statistical path.
+
+The whole-text checks are these. Each finding states the measured value and the limit:
+
+| Finding | Profile | Fires on | Level | Sample it needs |
+|---|---|---|---|---|
+| `Humanizer.MeanSentenceLength` | `blog` | a mean sentence length over the limit | warning | 10 sentences |
+| `Humanizer.LongSentenceShare` | `blog` | a 90th percentile of sentence length over the limit | warning | 10 sentences |
+| `Humanizer.HeadingRate` | `blog` | too many headings of level 2 and deeper per 1000 words | suggestion | 500 words |
+| `Humanizer.QuestionHeading` | `blog` | a heading of level 2 or deeper that ends in a question mark | suggestion | none |
+| `Humanizer.ShortSectionEnding` | `blog` | a section that ends in a paragraph with a short last sentence, one finding per section | suggestion | 2 sentences in the section |
+| `Humanizer.WordBudget` | `message` | more words than the budget, list lines and headings included; `--max-words` or `max_words` sets another one | warning | none |
+| `Humanizer.MarkupInMessage` | `message` | a heading, or `**bold**` or `__bold__` text | suggestion | none |
+
+These checks read the text as markdown. Frontmatter, fenced code, headings, lists, table rows, images, blockquotes, lines of HTML tags, HTML comments and link definitions are not prose. The sentence lengths and the heading rate leave their words out. A line that continues a list item is part of the list. A heading can be `## Heading` or a line underlined with `===` or `---`.
+
+The word budget is the exception. It counts every word a reader reads: paragraphs, lists, headings, table cells and blockquotes. A link counts as its text, and a URL as one word. Fenced code, frontmatter, images, HTML tags, comments and link definitions do not count.
+
+A section that ends in a list, a table, an image, a blockquote or a code block gets no ShortSectionEnding finding. Its last sentence of prose leads in to that block. "e.g.", "i.e.", "etc." and "vs." do not end a sentence for this check.
+
+The other statistical checks run on the text as it is and report the same with and without a profile.
 
 ## Install
 
@@ -137,10 +181,10 @@ pi install ./mods
 `vale` must be on `$PATH`. Install it with [mise](https://mise.jdx.dev):
 
 ```sh
-mise use -g vale
+mise use -g vale@3.33.2
 ```
 
-Without mise, `go install github.com/vale-cli/vale/v3/cmd/vale@latest` builds it from source (cgo, so it needs a C compiler).
+Without mise, `go install github.com/vale-cli/vale/v3/cmd/vale@v3.33.2` builds it from source (cgo, so it needs a C compiler). The style pack is tested with that version.
 
 The Humanizer style pack is embedded in the binary and extracted on first use to `~/.cache/humanizer/vale`. No separate `vale` config or style download is needed.
 
@@ -154,6 +198,7 @@ Scan text for AI-writing patterns.
 humanizer detect [file]
 humanizer detect README.md
 cat draft.md | humanizer detect
+cat reply.md | humanizer detect --profile message
 ```
 
 Reads from stdin when you omit the file argument or pass `-`.
@@ -161,13 +206,17 @@ Reads from stdin when you omit the file argument or pass `-`.
 | Flag | Description |
 |---|---|
 | `--min-severity` | Filter findings below this level: `suggestion`, `warning`, `error` |
-| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`) |
-| `--statistical` | Run statistical checks instead of vale span rules (sentence uniformity, contraction rate, TTR) |
-| `--json` | Emit findings as JSON (same shape as the `humanizer_detect` MCP tool) |
+| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`). With `--statistical` it takes the ID of a statistical rule; any other ID is an error, and so is a whole-text rule the profile does not run |
+| `--profile` | Experimental: use the limits for this type of text (`message`, `blog`, `doc`, `pr`; see Text-type profiles above). With `--statistical` it adds the whole-text checks |
+| `--statistical` | Run statistical checks instead of vale span rules (sentence uniformity, contraction rate, anaphora) |
+| `--max-words` | Experimental: the word budget in place of the profile's own. Needs `--statistical --profile message` |
+| `--json` | Emit findings as JSON (same shape as the `humanizer_detect` MCP tool, with a `profile` field when one ran and `notes` when the run has warnings) |
 
 Output groups findings by file position with a severity badge (`ERR`, `WARN`, `INFO`) and a summary line with counts per level.
 
-Statistical mode (`--statistical`) runs size-gated whole-sample checks (sentence-length uniformity, contraction rate, lexical diversity, anaphora, heading density) rather than span-level pattern matching. Run both modes for full coverage; very short snippets return few or no statistical findings.
+Statistical mode (`--statistical`) runs size-gated whole-sample checks (sentence-length uniformity, contraction rate, anaphora, heading density) rather than span-level pattern matching. Run both modes for full coverage; very short snippets return few or no statistical findings.
+
+With `--json`, statistical mode prints the `humanizer_detect_statistical` shape. `profile` there is the voice profile of the text, so the name of a text-type profile that ran is in `text_profile`. The voice profile of such a run reads the text as markdown and has a `layout` object, as with `humanizer profile --markdown`.
 
 ### ste
 
@@ -186,7 +235,7 @@ humanizer ste glossary --repo . -o /tmp/Glossary.yml
 | `--repo` | Add the STE.Glossary substitutions from the CONTEXT.md files under this path |
 | `--path` | The file or directory the text belongs to, relative to the repo root or absolute, in the letter case of the checkout; only the glossaries on its path apply. Defaults to the file argument; stdin without it gets every glossary |
 | `--min-severity` | Filter findings below this level; `warning` drops the Glossary suggestions |
-| `--json` | Emit the `humanizer_detect` payload plus a `profile` field |
+| `--json` | Emit the `humanizer_detect` payload, with the `profile` that ran and the warnings in `notes` |
 
 Exit codes: 0 clean, 1 findings, 2 error. Integrations parse the `--json` payload, not the exit code.
 
@@ -251,7 +300,7 @@ Metrics: word/sentence/paragraph counts, type-token ratio (TTR), sentence length
 | `--json` | Emit the profile (and diff, if requested) as JSON |
 | `--markdown` | Read the input and the `--diff` sample as markdown (see below) |
 
-With `--markdown`, frontmatter, fenced code, headings, list lines, table rows, images and blockquotes are left out of the prose before the metrics run. The profile gains a `layout` object: `heading_count` and `headings_per_1000_words` (level 2 and deeper; a level 1 heading is the title), `question_heading_count`, `list_line_count` and `list_lines_per_1000_words`, and `table_row_count`. Rates are per 1000 prose words. With `--diff`, the layout counts join the delta when both sides have one. The counts only measure: use them to compare a draft's layout to a reference text you pick. They aren't a detector and carry no thresholds.
+With `--markdown`, frontmatter, fenced code, headings, lists, table rows, images, blockquotes, lines of HTML tags, HTML comments and link definitions are left out of the prose before the metrics run. The profile gains a `layout` object: `heading_count` and `headings_per_1000_words` (level 2 and deeper; a level 1 heading is the title), `question_heading_count`, `list_line_count` and `list_lines_per_1000_words` (an item counts once, however many lines it wraps over), and `table_row_count`. Rates are per 1000 prose words. With `--diff`, the layout counts join the delta when both sides have one. The counts only measure: use them to compare a draft's layout to a reference text you pick. They aren't a detector and carry no thresholds.
 
 ### rules
 
@@ -266,6 +315,9 @@ humanizer rules list --category language
 
 # show full metadata for one rule
 humanizer rules explain Humanizer.EmDashOveruse
+
+# list the profiles, what each is for, and its limits
+humanizer rules profiles
 ```
 
 `rules list` flags:
@@ -393,10 +445,10 @@ The server uses the [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk)
 | Tool | Description |
 |---|---|
 | `humanizer_status` | Health check: vale installed, version, cache dir, rule count |
-| `humanizer_detect` | Scan text for AI-writing patterns; `profile` runs the STE rules, `repo` adds the glossary, `path` scopes it (all experimental) |
-| `humanizer_detect_file` | Scan a file on disk (sandbox: prose and Go files under the srt settings' `allowRead` roots only) |
+| `humanizer_detect` | Scan text for AI-writing patterns; `profile` sets the caps for a type of text or runs the STE rules, `repo` adds the STE glossary, `path` scopes it (all experimental) |
+| `humanizer_detect_file` | Scan a `.md`, `.markdown` or `.txt` file on disk; takes the same `profile`. Another file type gets a note instead of findings (sandbox: prose and Go files under the srt settings' `allowRead` roots only) |
 | `humanizer_scan_go` | Extract prose from Go source and scan it; findings map back to Go source lines |
-| `humanizer_detect_statistical` | Whole-sample statistical checks (sentence uniformity, contraction rate, TTR, anaphora) |
+| `humanizer_detect_statistical` | Whole-sample statistical checks (sentence uniformity, contraction rate, anaphora); `profile` adds the whole-text checks for a type of text, `max_words` sets the word budget of a `message` (experimental) |
 | `humanizer_rules_list` | List all detection rules |
 | `humanizer_rules_explain` | Full metadata and examples for one rule |
 | `humanizer_narrative_rubric` | StoryScope narrative rubric and judge prompt for LLM-judged fiction detection |
@@ -427,7 +479,7 @@ If you add a runtime file or network need, update the consuming repo's srt setti
 
 ## Configuration
 
-The style pack extracts to `~/.cache/humanizer/vale` on first use. To override the cache location, set `HUMANIZER_CACHE_DIR` or `XDG_CACHE_HOME`. An STE run writes its own config, a copy of the STE style, and any repo glossary to `ste/<key>/` inside that directory. The key is `default` without a glossary and a hash of the glossary otherwise. Each run touches its own run dir and removes the run dirs that no run used for seven days. Old glossary revisions go away, and any number of scopes can stay in use. Deleting the cache directory is safe.
+The style pack extracts to `~/.cache/humanizer/vale` on first use. To override the cache location, set `HUMANIZER_CACHE_DIR` or `XDG_CACHE_HOME`. An STE run writes its own config, a copy of the STE style, and any repo glossary to `ste/<key>/` inside that directory. The key is `default` without a glossary and a hash of the glossary otherwise. Each run touches its own run dir and removes the run dirs that no run used for seven days. Old glossary revisions go away, and any number of scopes can stay in use. A run with a text-type profile writes its config, `.vale.<profile>.ini`, beside the pack's own. Deleting the cache directory is safe.
 
 ## Where things live
 
@@ -435,14 +487,17 @@ The style pack extracts to `~/.cache/humanizer/vale` on first use. To override t
 |---|---|
 | `internal/rules/vale/styles/Humanizer/*.yml` | One YAML file per rule. Add or edit rules here. |
 | `internal/rules/vale/styles/STE/*.yml` | The STE rules; each names its profiles in a `# humanizer-profile` header. |
-| `internal/rules/ste.go` | Profiles, the profile rule filter, and the per-glossary STE run directory. |
+| `internal/rules/profile.go` | The profile table (names, kinds, caps, whole-text limits), the profile rule filter, and the vale config of a text-type profile. |
+| `internal/rules/ste.go` | The per-glossary STE run directory. |
 | `internal/glossary/` | Turns the `_Avoid_` lines of CONTEXT.md files into the STE.Glossary substitution rule. |
 | `internal/rules/embed.go` | Embeds the `vale/` tree into the binary; extracts to `~/.cache/humanizer/vale` on first use. |
 | `internal/rules/vale.go` | Runs the `vale` subprocess against extracted rules, parses JSON output. |
 | `internal/rules/metadata.go` | Parses `# humanizer-*` headers from each YAML for `rules list`/`explain`. |
 | `internal/goscan/` | Go source prose extraction: `Scan`/`ScanSource` return the blocks, `Render` joins one file's blocks into a document plus the line map back to source. |
 | `internal/voice/profile.go` | Sentence stats, punctuation densities, contraction rate, Flesch ease. |
+| `internal/voice/mdlines.go`, `markdown.go` | The markdown reader: a kind for each line, then the prose, the sections and the layout counts. |
 | `internal/voice/statistical.go` | Statistical AI-signal detectors (size-gated). |
+| `internal/voice/wholetext.go` | Whole-text checks of a text-type profile, and `CheckText`, which both front ends call. |
 | `internal/voice/diff.go` | Metric-by-metric diff between two profiles. |
 | `internal/scrub/scrub.go` | Invisible-Unicode/homoglyph carrier tables, `Inspect` (lint) and `Clean` (fix). |
 | `internal/rewrite/` | Rewrite prompt builder, candidate selection, and the hardened HTTP backends. |

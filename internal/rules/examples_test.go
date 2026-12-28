@@ -32,9 +32,12 @@ func TestRulesFireOnTheirBeforeExamples(t *testing.T) {
 			if len(r.Profiles) > 0 {
 				opts.Profile = Profile(r.Profiles[0])
 			}
-			findings, err := Detect(context.Background(), dedent(r.Before)+"\n", opts)
+			findings, notes, err := Detect(context.Background(), dedent(r.Before)+"\n", opts)
 			if err != nil {
 				t.Fatalf("Detect: %v", err)
+			}
+			if len(notes) > 0 {
+				t.Errorf("vale warned, want a run without a skipped rule: %q", notes)
 			}
 			if len(findings) == 0 {
 				t.Fatalf("%s did not fire on its own before example:\n%s", r.ID, r.Before)
@@ -58,7 +61,7 @@ func TestDashesAreErrorLevel(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.rule, func(t *testing.T) {
 			opts := DetectOptions{CacheDir: cacheDir, MinSeverity: "error"}
-			findings, err := Detect(context.Background(), tt.text, opts)
+			findings, _, err := Detect(context.Background(), tt.text, opts)
 			if err != nil {
 				t.Fatalf("Detect: %v", err)
 			}

@@ -9,6 +9,8 @@ on-disk state is the extracted vale style pack cache, whose location is the
 one setting that isn't a per-command flag.
 
 The `vale` binary itself is resolved from `$PATH` (Go's `exec.LookPath`).
+It runs with `--no-global`, so a user-level vale config does not change the
+findings.
 The underlying `rules.DetectOptions` struct has a `ValeBinary` field that
 would override this, but neither the CLI nor the MCP server exposes it.
 There is no flag or environment variable to point humanizer at a `vale`
@@ -25,7 +27,9 @@ order:
 - Default: `~/.cache/humanizer/vale`.
 
 The directory is a regenerable cache: a run rewrites any file that drifted
-from the embedded copy, so deleting it is always safe.
+from the embedded copy, so deleting it is always safe. A run with a text-type
+profile adds that profile's vale config, `.vale.<profile>.ini`, beside the
+pack's own.
 
 ## Flags
 
@@ -34,12 +38,28 @@ from the embedded copy, so deleting it is always safe.
 - `--min-severity` (string, default `""`): filter findings below this level
   (`suggestion`, `warning`, `error`).
 - `--rule` (string list, default none, repeatable): restrict detection to
-  these rule IDs, e.g. `--rule Humanizer.AIVocabulary`.
+  these rule IDs, e.g. `--rule Humanizer.AIVocabulary`. With
+  `--statistical`, an ID that is no statistical rule is an error, and so is
+  a whole-text rule that the profile does not run.
+- `--profile` (string, default `""`, experimental): use the sentence and
+  paragraph caps for one type of text: `message`, `blog`, `doc` or `pr`.
+  `humanizer rules profiles` prints the caps. With `--statistical` it adds
+  the profile's limits on the text as a whole. The STE profiles
+  (`procedure`, `description`) belong to `humanizer ste`.
 - `--statistical` (bool, default `false`): run the statistical detector
-  (sentence uniformity, contraction rate, TTR, anaphora) instead of the vale
+  (sentence uniformity, contraction rate, anaphora) instead of the vale
   span rules.
+- `--max-words` (int, default: the profile's own budget, experimental): the
+  most words a message can have. Lists, headings, table cells and
+  blockquotes count. A link counts as its text and a URL as one word. Fenced
+  code, frontmatter, HTML tags and link definitions do not count. It needs
+  `--statistical` and `--profile message`, and is an error without them.
 - `--json` (bool, default `false`): emit findings as JSON, the same shape
-  `humanizer_detect` returns over MCP.
+  `humanizer_detect` returns over MCP, with `profile` when one ran and
+  `notes` when the run has warnings. With
+  `--statistical` it is the `humanizer_detect_statistical` shape, where
+  `text_profile` names the profile that ran and `profile` is the voice
+  profile.
 
 ### `judge`
 

@@ -183,13 +183,16 @@ func scanBackend(errOut io.Writer) (llm.Backend, error) {
 // detectDoc runs the span rules over one file's prose document and prints
 // the findings against their Go source lines.
 func detectDoc(cmd *cobra.Command, path string, doc goscan.Doc, total *rules.Summary) error {
-	findings, err := rules.Detect(cmd.Context(), doc.Text, rules.DetectOptions{})
+	findings, notes, err := rules.Detect(cmd.Context(), doc.Text, rules.DetectOptions{})
 	if err != nil {
 		notInstalled := &rules.ValeNotInstalledError{}
 		if errors.As(err, &notInstalled) {
 			fmt.Fprintln(cmd.ErrOrStderr(), err)
 		}
 		return err
+	}
+	for _, n := range notes {
+		fmt.Fprintf(cmd.ErrOrStderr(), "humanizer: %s: %s\n", path, n)
 	}
 	out := cmd.OutOrStdout()
 	if len(findings) == 0 {

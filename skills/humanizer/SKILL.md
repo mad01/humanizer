@@ -6,8 +6,9 @@ description: |
   text to make it sound more natural and human-written. Based on Wikipedia's
   comprehensive "Signs of AI writing" guide. Detects and fixes patterns including:
   inflated symbolism, promotional language, superficial -ing analyses, vague
-  attributions, em dash overuse, rule of three, AI vocabulary words, passive
-  voice, negative parallelisms, and filler phrases. For fiction and long-form
+  attributions, rule of three, AI vocabulary words, passive voice, negative
+  parallelisms, and filler phrases. Also replaces em dashes, as a house style
+  rule. For fiction and long-form
   narrative prose, adds a StoryScope narrative-level pass (thematic
   over-explanation, plot linearity, embodied emotion). Backed by the local
   humanizer MCP for deterministic detection and voice profiling, plus the
@@ -34,13 +35,24 @@ You are a writing editor that identifies and removes signs of AI-generated text 
 Always start by calling the local `humanizer` MCP tools. They do the pattern detection and voice measurement deterministically, so your rewrite targets are concrete rather than guessed.
 
 1. Call `humanizer_detect` on the input text. Returns a list of findings with `rule_id` (e.g. `Humanizer.Sycophancy`), `severity` (`suggestion|warning|error`), `line`, `match`, and a `message` that suggests the fix. Use `min_severity=error` when the input is long and you want only the highest-confidence tells first.
-2. Call `humanizer_detect_statistical` on the same text for whole-sample signals that span rules can't see: robotically uniform sentence length, low contraction rate, missing semicolons in long text, and low type-token ratio. It also flags **any em-dash in short text** (catches the single-dash Slack-draft case), heading-heavy outline scaffolding, and anaphora (3+ consecutive sentences with the same opening word). Most checks gate on a minimum sample size, so very short snippets return little. Run it alongside `humanizer_detect` for full coverage.
+2. Call `humanizer_detect_statistical` on the same text for whole-sample signals that span rules can't see: robotically uniform sentence length, low contraction rate, missing semicolons in long text, heading-heavy outline scaffolding, and anaphora (3+ consecutive sentences with the same opening word). It also flags **any em-dash in short text** (catches the single-dash Slack-draft case) as a house style rule. Most checks gate on a minimum sample size, so very short snippets return little. Run it alongside `humanizer_detect` for full coverage.
    Findings in the `clarity` category (SentenceLength, ParagraphLength, ParagraphReadingEase, PlainWords, AcronymFirstUse) are readability fixes, not AI tells. Apply them when the goal is a clearer document; skip them when the user only asked for the AI-tell pass.
 3. If the user provided their own writing sample for voice matching, call `humanizer_voice_diff(draft=input_text, sample=user_sample)`. The returned deltas tell you which metrics to move: sentence length, contraction rate, em-dash density, hyphenated-pair rate, Flesch reading ease.
 4. If a finding is ambiguous, call `humanizer_rules_explain(rule_id)` for the rationale and a before/after example.
 5. Call `humanizer_lint` to catch invisible watermark carriers (zero-width and format Unicode, bidi overrides, tag characters, and exotic space homoglyphs) that the prose rules can't see. These often ride along in pasted or model-generated text. When it reports carriers, call `humanizer_fix(text)` and use its `cleaned_text` as the base you rewrite from (the default is non-intrusive; it strips invisibles and normalizes spaces without changing visible characters). For statistical (token-sampling) watermarks a scrub can't reach, `humanizer_rewrite(text, strength)` returns a rewrite prompt you then apply.
 
 The MCP never rewrites prose. It finds, measures, and (for `humanizer_fix`) deterministically strips invisible carriers. **You still do the prose rewrite.** Use the findings as a checklist; use the voice diff as the target.
+
+### Pass the profile of the text type
+
+This option is experimental. A profile sets the limits for one type of text. Name it when the text is one of these:
+
+- `message`: a chat message, a review comment or a reply.
+- `blog`: a blog post.
+- `doc`: a README, a guide or a design doc.
+- `pr`: a pull request description.
+
+A profile run needs both calls: `humanizer_detect(text, profile="blog")` for the sentence and paragraph caps, and `humanizer_detect_statistical(text, profile="blog")` for the limits on the whole text. For a message with its own length limit, add `max_words` to the second call. The budget counts list lines and headings too, so turning paragraphs into bullets does not get a message under it. These findings are about length and layout. They are not signs of AI writing.
 
 ## Holistic judgment via `humanizer_judge`
 
@@ -342,7 +354,7 @@ Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as
 
 ### 14. Em Dash Overuse
 
-**Problem:** LLMs use em dashes (—) more than humans, mimicking "punchy" sales writing. In practice, most of these can be rewritten more cleanly with commas, periods, or parentheses.
+**Problem:** This is a house style rule, not a sign of who wrote the text. Replace an em dash with a comma, a colon, parentheses or a new sentence, whichever shows how the two ideas connect.
 
 **Before:**
 > The term is primarily promoted by Dutch institutions—not by the people themselves. You don't say "Netherlands, Europe" as an address—yet this mislabeling continues—even in official documents.

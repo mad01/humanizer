@@ -24,13 +24,18 @@ internal/goscan/     Go source prose extraction: goscan.go (walk plus the
 internal/rules/      vale integration: embed.go (pack embedding + cache
                      extraction), vale.go (subprocess run + JSON parsing),
                      metadata.go (rule metadata from YAML headers),
-                     vale/styles/Humanizer/*.yml (52 rules)
+                     profile.go (the profile table and its limits),
+                     vale/styles/Humanizer/*.yml (57 rules),
+                     vale/styles/STE/*.yml (6 rules; internal/glossary
+                     generates a seventh, STE.Glossary)
 internal/narrative/  StoryScope narrative rubric: 30 discourse-level fiction
                      features plus a rendered LLM judge prompt — static data,
                      no detection engine
 internal/voice/      profile.go (Compute), markdown.go (ComputeMarkdown,
-                     Layout), statistical.go (DetectStatistical), diff.go
-                     (DiffProfiles)
+                     Layout), mdlines.go (classifyLines),
+                     statistical.go (DetectStatistical),
+                     wholetext.go (CheckText, the whole-text checks of a
+                     profile), diff.go (DiffProfiles)
 internal/scrub/      Layer A watermark scrub: carrier tables, Inspect (lint),
                      Clean (fix) — deterministic, offline
 internal/rewrite/    Layer B watermark rewrite: prompt.go (BuildPrompt),
@@ -58,18 +63,32 @@ CLI-only under the MCP sandbox.
 Span detection (`detect` / `humanizer_detect`): the text lands in
 `rules.Detect`. It calls `EnsurePack` to extract the embedded style pack
 to the cache directory if needed, writes the text to a temp file, and runs
-`vale --output=JSON --config=<cache>/.vale.ini` via `runVale`.
-`parseValeJSON` turns vale alerts into findings; `filterAndEnrich` applies
-the `--min-severity` and `--rule` filters and attaches rule metadata.
+`vale --output=JSON --no-global --config=<config>` via `runVale`. The config
+is `<cache>/.vale.ini`. A run with a text-type profile (`message`, `blog`,
+`doc`, `pr`) uses `<cache>/.vale.<name>.ini` instead, which
+`ensureTextConfig` writes: the same config plus the profile's length caps. A
+run with a Simplified Technical English profile uses a config of its own under
+`<cache>/ste/`.
+`parseValeJSON` turns vale alerts into findings; `parseValeWarnings` turns
+what vale printed on stderr into notes (stderr in the CLI, and `notes` in
+`--json` and over MCP); `filterAndEnrich` applies the `--min-severity` and
+`--rule` filters and attaches rule metadata.
 `humanizer_detect_file` takes the same path through `rules.DetectFile` but
-hands vale the on-disk file, so vale sees the real extension.
+hands vale the on-disk file, so vale sees the real extension. The configs
+cover `.md`, `.markdown` and `.txt`; `DetectFile` adds a note for any other
+file, since vale reports nothing on it.
 
 Statistical detection (`detect --statistical` /
 `humanizer_detect_statistical`): `voice.DetectStatistical` runs whole-sample
-checks (sentence-length uniformity, contraction rate, type-token ratio,
-em-dash density, heading density, anaphora), each gated on a minimum sample
-size. No vale, no
-spans — findings describe the sample as a whole.
+checks (sentence-length uniformity, contraction rate, em-dash density,
+heading density, anaphora), each gated on a minimum sample size. No vale, no
+spans: findings describe the sample as a whole. Both front ends enter through
+`voice.CheckText`. With a text-type profile it also reads the text as markdown
+and checks it against the profile's limits on the whole text. Two examples are
+the mean sentence length of a blog post and the word budget of a message.
+Those limits sit beside the length caps in the profile table
+(`internal/rules`), so `internal/voice` holds the checks and no limit. In the
+CLI, `voice.Narrow` applies `--rule` and `--min-severity` to the findings.
 
 Source prose (`scan --go`): `goscan.Scan` walks the path and parses each Go
 file with `go/parser`, comments kept. One visitor per extraction site turns
@@ -83,9 +102,10 @@ Profiling: `voice.Compute` tokenizes the text and produces the metric set
 (counts, sentence-length distribution, punctuation densities, contraction
 rate, Flesch reading ease, top n-grams); `voice.DiffProfiles` computes the
 metric-by-metric delta for `profile --diff` and `humanizer_voice_diff`.
-`voice.ComputeMarkdown` (`--markdown`, the tools' `markdown` input) leaves
-frontmatter, fenced code and layout lines out of the prose and fills
-`Profile.Layout` with heading, list-line and table-row counts. The counts
+`voice.ComputeMarkdown` (`--markdown`, the tools' `markdown` input) gives
+each line a kind (`classifyLines`), leaves frontmatter, fenced code and layout
+lines out of the prose and fills `Profile.Layout` with heading, list-item and
+table-row counts. The counts
 are for comparing a draft's layout to a reference text; nothing scores them.
 
 Rule metadata: `metadata.go` parses the `# humanizer-*` comment headers of
@@ -107,20 +127,20 @@ else it reads (input files, temp files for vale) is transient.
 
 ## Interfaces
 
-CLI: `detect [file]` (flags `--min-severity`, `--rule`, `--statistical`,
-`--json`), `scan [path]` (`--go`, `--detect`, `--holistic`, `--kind`; it
+CLI: `detect [file]` (flags `--min-severity`, `--rule`, `--profile`,
+`--statistical`, `--max-words`, `--json`), `scan [path]` (`--go`, `--detect`, `--holistic`, `--kind`; it
 takes a path rather than stdin, defaulting to the current directory),
 `profile [file]` (`--diff`, `--markdown`, `--json`), `rules list`
-(`--category`, `--json`), `rules explain <rule_id>`, and `narrative`
-(`--prompt`, `--json`). The CLI also has `lint`, `fix`, `rewrite`, `docs`,
+(`--category`, `--json`), `rules explain <rule_id>`, `rules profiles`, and
+`narrative` (`--prompt`, `--json`). The CLI also has `lint`, `fix`, `rewrite`, `docs`,
 `mcp`, and `version [-o json]` (the bare version token, or the four-key
 build metadata object shared across the repo's components). All text commands
 read stdin when the file argument is omitted or `-`.
 
-MCP: `humanizer mcp` starts a stdio server (MCP Go SDK) exposing thirteen
+MCP: `humanizer mcp` starts a stdio server (MCP Go SDK) exposing fourteen
 tools: `humanizer_status`, `humanizer_detect`, `humanizer_detect_file`,
 `humanizer_scan_go`, `humanizer_detect_statistical`, `humanizer_rules_list`,
-`humanizer_rules_explain`, `humanizer_narrative_rubric`,
+`humanizer_rules_explain`, `humanizer_narrative_rubric`, `humanizer_judge`,
 `humanizer_voice_profile`, `humanizer_voice_diff`, `humanizer_lint`,
 `humanizer_fix`, `humanizer_rewrite`. Handlers call the same internal
 functions as the CLI. When the consuming repo registers the server it

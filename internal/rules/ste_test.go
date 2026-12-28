@@ -102,6 +102,18 @@ func TestRuleFilter(t *testing.T) {
 			wantErr:   "not in the procedure profile",
 		},
 		{name: "an unknown profile is an error", profile: "steps", wantErr: "unknown profile"},
+		{
+			name:      "a text type keeps the caller's list",
+			profile:   ProfileMessage,
+			requested: []string{"Humanizer.AIVocabulary"},
+			wantIn:    []string{"Humanizer.AIVocabulary"},
+		},
+		{
+			name:      "an STE rule with a text type is an error",
+			profile:   ProfileMessage,
+			requested: []string{"Humanizer.AIVocabulary", "STE.IngForm"},
+			wantErr:   "STE.IngForm runs only with a profile of the STE style",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -203,7 +215,7 @@ func detectFixture(t *testing.T, path string, opts DetectOptions) []Finding {
 func detectText(t *testing.T, text string, opts DetectOptions) []Finding {
 	t.Helper()
 	opts.CacheDir = t.TempDir()
-	findings, err := Detect(context.Background(), text, opts)
+	findings, _, err := Detect(context.Background(), text, opts)
 	if err != nil {
 		t.Fatalf("Detect %q: %v", text, err)
 	}
@@ -357,7 +369,7 @@ func TestGlossaryRuleFires(t *testing.T) {
 		{Avoid: "delete", Use: "Retract"},
 		{Avoid: "API key", Use: "Author key"},
 	}, nil)
-	findings, err := Detect(
+	findings, _, err := Detect(
 		context.Background(),
 		"Delete the assertion. Rotate the api key.\n",
 		DetectOptions{CacheDir: t.TempDir(), Profile: ProfileDescription, Glossary: gloss},
@@ -379,7 +391,7 @@ func TestGlossaryRuleFires(t *testing.T) {
 }
 
 func TestDetectRejectsGlossaryWithoutProfile(t *testing.T) {
-	_, err := Detect(context.Background(), "Delete it.\n", DetectOptions{
+	_, _, err := Detect(context.Background(), "Delete it.\n", DetectOptions{
 		CacheDir: t.TempDir(),
 		Glossary: []byte("swap: {}\n"),
 	})
@@ -437,7 +449,7 @@ func TestBeingReportedOnce(t *testing.T) {
 // TestGlossaryRuleNeedsGlossary turns a run that asks for STE.Glossary with
 // no glossary into an error, instead of a run that silently finds nothing.
 func TestGlossaryRuleNeedsGlossary(t *testing.T) {
-	_, err := Detect(context.Background(), "Delete it.\n", DetectOptions{
+	_, _, err := Detect(context.Background(), "Delete it.\n", DetectOptions{
 		CacheDir: t.TempDir(),
 		Profile:  ProfileDescription,
 		Rules:    []string{glossaryRuleID},

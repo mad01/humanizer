@@ -110,9 +110,25 @@ func TestComputeMarkdownSkipsFrontmatter(t *testing.T) {
 		}
 	})
 	t.Run("block not at the top stays prose", func(t *testing.T) {
+		p := ComputeMarkdown("One two.\n\n---\nthree four\n\n---\n")
+		if p.WordCount != 4 || p.Layout.HeadingCount != 0 {
+			t.Errorf("word count %d, layout %+v; want 4 words and no heading",
+				p.WordCount, *p.Layout)
+		}
+	})
+	// Right below a paragraph, "---" is the underline of a setext heading.
+	t.Run("block without blank lines is two headings", func(t *testing.T) {
 		p := ComputeMarkdown("One two.\n---\nthree four\n---\n")
-		if p.WordCount != 4 {
-			t.Errorf("word count %d, want 4", p.WordCount)
+		if p.WordCount != 0 || p.Layout.HeadingCount != 2 {
+			t.Errorf("word count %d, layout %+v; want 0 words and 2 headings",
+				p.WordCount, *p.Layout)
+		}
+	})
+	t.Run("block above a setext heading", func(t *testing.T) {
+		p := ComputeMarkdown("---\ntitle: alpha\n---\nWhy?\n---\n\nOne two three.")
+		if p.WordCount != 3 || p.Layout.QuestionHeadingCount != 1 {
+			t.Errorf("word count %d, layout %+v; want 3 words and 1 question heading",
+				p.WordCount, *p.Layout)
 		}
 	})
 }
@@ -128,9 +144,89 @@ func TestComputeMarkdownLineKinds(t *testing.T) {
 	if *p.Layout != want {
 		t.Errorf("layout %+v, want %+v", *p.Layout, want)
 	}
-	// Left in the prose: "#hashtag stays prose", "-not a list", "Prose line."
-	if p.WordCount != 8 {
-		t.Errorf("word count %d, want 8", p.WordCount)
+	// Left in the prose: "#hashtag stays prose", "Prose line." The line "-not a
+	// list" is no item of its own, so it continues the item above it.
+	if p.WordCount != 5 {
+		t.Errorf("word count %d, want 5", p.WordCount)
+	}
+}
+
+// TestComputeMarkdownLeavesOutLayout checks what stays in the prose, and that
+// an item counts once whether its text wraps or not.
+func TestComputeMarkdownLeavesOutLayout(t *testing.T) {
+	tests := []struct {
+		name  string
+		text  string
+		words int // the prose words
+		want  Layout
+	}{
+		{
+			name:  "a wrapped list",
+			text:  "Two words.\n\n- one item\n  that wraps\n- another\nthat wraps too\n\nEnd.",
+			words: 3, want: Layout{ListLineCount: 2},
+		},
+		{
+			name:  "a paragraph in a list item",
+			text:  "1. one item\n\n   More of it\n   and more.\n\nThe end.",
+			words: 2, want: Layout{ListLineCount: 1},
+		},
+		{
+			name:  "text below code in a list item",
+			text:  "1. one\n\n   ```\ncode\n   ```\n   More of it.\n\nThe end.",
+			words: 2, want: Layout{ListLineCount: 1},
+		},
+		{
+			name:  "a rule ends the list",
+			text:  "- one\n\n---\nThe end.",
+			words: 2, want: Layout{ListLineCount: 1},
+		},
+		{
+			name:  "a rule of stars is no list",
+			text:  "One.\n\n* * *\nThe end.",
+			words: 3,
+		},
+		{
+			name:  "a parenthesis after the number",
+			text:  "Two words:\n1) one item\n2) two\n",
+			words: 2, want: Layout{ListLineCount: 2},
+		},
+		{
+			name:  "a year at the start of a wrapped line",
+			text:  "It broke in\n2019. We fixed it\nthat year.",
+			words: 9,
+		},
+		{
+			name: "HTML, comments and link definitions", words: 4,
+			text: "<details>\n<summary>The label</summary>\n\nTwo words.\n\n</details>\n" +
+				"<!-- more -->\n<!--\nhidden **words**\n\n## not a heading\n-->\n" +
+				"[1]: https://example.com/foo\n[two]: <b.md> \"A title\"\n\nThe end.",
+		},
+		{
+			name:  "inline tags and an autolink stay prose",
+			text:  "Press <kbd>x</kbd>.\n\n<https://example.com>",
+			words: 7,
+		},
+		{
+			name:  "a comment shown as code",
+			text:  "Write `<!-- more -->` below it.",
+			words: 4,
+		},
+		{
+			name:  "Windows line ends",
+			text:  "Why?\r\n----\r\n\r\nTwo words.\r\n",
+			words: 2, want: Layout{HeadingCount: 1, QuestionHeadingCount: 1},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := ComputeMarkdown(tt.text)
+			got := *p.Layout
+			got.HeadingsPer1000Words, got.ListLinesPer1000Words = 0, 0
+			if p.WordCount != tt.words || got != tt.want {
+				t.Errorf("word count = %d, layout = %+v; want %d and %+v",
+					p.WordCount, got, tt.words, tt.want)
+			}
+		})
 	}
 }
 

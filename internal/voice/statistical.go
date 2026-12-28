@@ -3,10 +3,13 @@ package voice
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/mad01/humanizer/internal/rules"
 )
 
-// StatFinding is a single statistical AI-writing signal. Unlike a Vale
+// StatFinding is a single statistical writing signal. Unlike a Vale
 // Finding it has no line/column; the signal is a property of the whole
 // sample, not a span. The fields it shares with a Vale Finding keep the
 // same JSON names (docs/adr/0001).
@@ -33,16 +36,13 @@ const (
 
 	minWordsForSemicolon = 500
 
-	minWordsForTTR = 200
-	ttrFloor       = 0.4
-
 	shortTextWordFloor = 15
 	shortTextWordCeil  = 100
 
 	// Long-text em-dash density picks up where ShortTextEmDash stops.
-	// Human prose runs 2-5 em-dashes per 10k words; LLM output runs
-	// 17-45 (Gemini-family excepted). The ceiling sits between the two,
-	// and a two-hit minimum keeps a single stylistic dash from flagging.
+	// Both are house style checks, not signs of who wrote the text. The
+	// ceiling leaves room for a rare dash in a long document, and a
+	// two-hit minimum keeps a single stylistic dash from flagging.
 	minWordsForEmDashDensity = shortTextWordCeil
 	emDashDensityCeil        = 0.15 // per 100 words = 15 per 10k
 	minEmDashCount           = 2
@@ -54,6 +54,65 @@ const (
 )
 
 var reHeading = regexp.MustCompile(`(?m)^#{1,6}\s+\S`)
+
+// sampleRuleIDs are the rules DetectStatistical checks, whatever the profile.
+var sampleRuleIDs = []string{
+	"Humanizer.SentenceUniformity",
+	"Humanizer.LowContractionRate",
+	"Humanizer.SemicolonAbsence",
+	"Humanizer.ShortTextEmDash",
+	"Humanizer.EmDashDensity",
+	"Humanizer.HeadingDensity",
+	"Humanizer.AnaphoraAbuse",
+}
+
+// CheckRuleIDs rejects a rule filter that would pass a run with spec without
+// ever checking it: an ID that is no statistical rule, or a whole-text rule
+// that spec has no limit for.
+func CheckRuleIDs(ids []string, spec rules.ProfileSpec) error {
+	for _, id := range ids {
+		if slices.Contains(sampleRuleIDs, id) {
+			continue
+		}
+		i := slices.IndexFunc(
+			wholeTextChecks,
+			func(c wholeTextCheck) bool { return c.ruleID == id },
+		)
+		if i < 0 {
+			return fmt.Errorf("voice: unknown statistical rule %q (want one of %s)",
+				id, strings.Join(statisticalRuleIDs(), ", "))
+		}
+		if !wholeTextChecks[i].limited(spec.Whole) {
+			return fmt.Errorf("voice: %s runs only with profile %s",
+				id, wholeTextChecks[i].profileNames())
+		}
+	}
+	return nil
+}
+
+// statisticalRuleIDs lists every rule a statistical run can report.
+func statisticalRuleIDs() []string {
+	ids := slices.Clone(sampleRuleIDs)
+	for _, c := range wholeTextChecks {
+		ids = append(ids, c.ruleID)
+	}
+	return ids
+}
+
+// Narrow returns the findings of the rules in ruleIDs at minSeverity or above.
+// Without IDs it keeps every rule, and without a severity every level.
+func Narrow(findings []StatFinding, ruleIDs []string, minSeverity string) []StatFinding {
+	var out []StatFinding
+	for _, f := range findings {
+		if len(ruleIDs) > 0 && !slices.Contains(ruleIDs, f.RuleID) {
+			continue
+		}
+		if rules.MeetsSeverity(f.Severity, minSeverity) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
 
 // DetectStatistical runs every threshold check over a single text sample
 // and returns the signals that tripped. Pure: no I/O, deterministic for a
@@ -119,23 +178,6 @@ func DetectStatistical(text string) []StatFinding {
 		})
 	}
 
-	// Low lexical diversity.
-	if p.WordCount >= minWordsForTTR && p.TypeTokenRatio < ttrFloor {
-		out = append(out, StatFinding{
-			RuleID:    "Humanizer.LowLexicalDiversity",
-			Name:      "Low lexical diversity",
-			Category:  "language",
-			Severity:  "warning",
-			Metric:    "type_token_ratio",
-			Value:     round2(p.TypeTokenRatio),
-			Threshold: ttrFloor,
-			Message: fmt.Sprintf(
-				"Low type-token ratio (%.2f over %d words, floor %.2f). Repetitive vocabulary.",
-				p.TypeTokenRatio, p.WordCount, ttrFloor,
-			),
-		})
-	}
-
 	// Both em-dash checks work on fenced-code-stripped text: the Vale span
 	// rules skip fenced code blocks by default, so a code sample (git log
 	// output, a YAML comment) inside a README fence must not count as
@@ -163,7 +205,7 @@ func DetectStatistical(text string) []StatFinding {
 			Value:     round2(emDashDensity),
 			Threshold: 0,
 			Message: fmt.Sprintf(
-				"Em-dash in a %d-word passage. In short text even one em-dash is a strong AI tell; prefer a comma or period.",
+				"Em-dash in a %d-word passage. House style avoids them in short text; use a comma, a colon, parentheses or a new sentence.",
 				proseWords,
 			),
 		})
@@ -181,7 +223,7 @@ func DetectStatistical(text string) []StatFinding {
 			Value:     round2(emDashDensity),
 			Threshold: emDashDensityCeil,
 			Message: fmt.Sprintf(
-				"%d em-dashes across %d words (%.2f per 100 words, ceiling %.2f). Human prose runs an order of magnitude lower; swap most for commas or periods.",
+				"%d em-dashes across %d words (%.2f per 100 words, ceiling %.2f). House style keeps them rare; use a comma, a colon, parentheses or a new sentence.",
 				emDashCount,
 				proseWords,
 				emDashDensity,
@@ -275,24 +317,36 @@ func round2(f float64) float64 {
 // scope, which skips fenced code the same way.
 func stripFencedCode(text string) string {
 	lines := strings.Split(text, "\n")
+	fenced := fencedLines(lines)
 	out := make([]string, 0, len(lines))
-	var fenceChar byte
-	var fenceLen int
-	for _, line := range lines {
-		trimmed := strings.TrimLeft(line, " \t")
-		if fenceChar == 0 {
-			if ch, n, ok := fenceMarker(trimmed); ok {
-				fenceChar, fenceLen = ch, n
-				continue
-			}
+	for i, line := range lines {
+		if !fenced[i] {
 			out = append(out, line)
-			continue
-		}
-		if ch, n, ok := fenceMarker(trimmed); ok && ch == fenceChar && n >= fenceLen {
-			fenceChar, fenceLen = 0, 0
 		}
 	}
 	return strings.Join(out, "\n")
+}
+
+// fencedLines reports for each line whether it is part of a fenced code
+// block, the fence lines included.
+func fencedLines(lines []string) []bool {
+	fenced := make([]bool, len(lines))
+	var fenceChar byte
+	var fenceLen int
+	for i, line := range lines {
+		ch, n, ok := fenceMarker(strings.TrimLeft(line, " \t"))
+		switch {
+		case fenceChar == 0 && ok:
+			fenced[i] = true
+			fenceChar, fenceLen = ch, n
+		case fenceChar != 0:
+			fenced[i] = true
+			if ok && ch == fenceChar && n >= fenceLen {
+				fenceChar, fenceLen = 0, 0
+			}
+		}
+	}
+	return fenced
 }
 
 // fenceMarker reports whether a trimmed line is a fence delimiter: three or
