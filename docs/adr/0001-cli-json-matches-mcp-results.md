@@ -31,9 +31,17 @@ The alternatives were not recorded.
   returns:
   - `detect --json` and `humanizer_detect` return `findings`, `summary` and
     `engine`. With `--statistical` the CLI matches
-    `humanizer_detect_statistical`, which adds `profile`.
-  - `ste --json` prints the `humanizer_detect` shape plus the `profile`
-    that ran.
+    `humanizer_detect_statistical`, which adds `profile`, the voice profile
+    of the text.
+  - A run with a profile adds `profile`, the name of the one that ran, on
+    both sides: `detect --profile`, `ste`, `humanizer_detect` and
+    `humanizer_detect_file`. Until 2026-12-28 only `ste --json` had it. A
+    run without a profile leaves the field out. On the statistical path the
+    name is in `text_profile`, because `profile` there is the voice profile.
+  - Warnings about a run are in `notes` on both sides: `detect --json`,
+    `ste --json`, `humanizer_detect` and `humanizer_detect_file`. A run
+    without a warning leaves the field out. Until 2026-12-28 only the MCP
+    tools had it. The CLI still prints the warnings on stderr too.
   - `narrative --json` and `humanizer_narrative_rubric` both return
     `narrative.Rubric`.
 - Where both front ends can use one Go type, they do: `rules.Summary` for
@@ -55,6 +63,8 @@ span tools are interchangeable.
 
 - The finding types are declared twice with the same JSON tags:
   `rules.Finding` beside the MCP `detectFinding`, and `voice.StatFinding`
-  beside the MCP `statFinding`. No test compares them, so a field added on
-  one side has to be added on the other by hand.
+  beside the MCP `statFinding`. A field added on one side has to be added on
+  the other by hand. Two tests compare the payloads through the real MCP
+  server: `TestDetectStatisticalMatchesMCP` the statistical ones, and
+  `TestDetectMatchesMCP` the vale ones of `detect` and `ste`.
 - What would make the decision worth revisiting was not recorded.

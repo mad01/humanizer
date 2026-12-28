@@ -120,6 +120,21 @@ func TestDetectOptions(t *testing.T) {
 			wantBans:     []string{"'binary'", "'stage'"},
 			wantNotes:    1,
 		},
+		{
+			name:        "text-type profile",
+			in:          detectInput{Profile: "message"},
+			wantProfile: rules.ProfileMessage,
+		},
+		{
+			name:    "repo with a text-type profile",
+			in:      detectInput{Profile: "message", Repo: repo},
+			wantErr: "repo and path need profile procedure or description: message runs no glossary",
+		},
+		{
+			name:    "path with a text-type profile",
+			in:      detectInput{Profile: "pr", Path: "README.md"},
+			wantErr: "repo and path need profile procedure or description: pr runs no glossary",
+		},
 		{name: "repo without profile", in: detectInput{Repo: repo}, wantErr: "repo needs profile"},
 		{
 			name:    "path without repo",
@@ -194,5 +209,115 @@ func TestHandleDetectProfile(t *testing.T) {
 	}
 	if out.Findings[0].Category != "ste" {
 		t.Errorf("category = %q, want ste", out.Findings[0].Category)
+	}
+	if out.Profile != rules.ProfileProcedure {
+		t.Errorf("profile = %q, want procedure", out.Profile)
+	}
+}
+
+// TestDetectToolsTextProfile runs both detect tools with a text type and
+// without one: the sentence is over the message cap and under the pack's own,
+// and the result names the profile that ran.
+func TestDetectToolsTextProfile(t *testing.T) {
+	if _, err := exec.LookPath("vale"); err != nil {
+		t.Skip("vale not installed")
+	}
+	t.Setenv("HUMANIZER_CACHE_DIR", t.TempDir())
+	const text = "When the build finishes and the service has restarted, open the settings page, " +
+		"choose the account you want to connect and paste the token the provider issued.\n"
+	doc := filepath.Join(t.TempDir(), "doc.md")
+	if err := os.WriteFile(doc, []byte(text), 0o600); err != nil {
+		t.Fatalf("write doc: %v", err)
+	}
+	only := []string{"Humanizer.SentenceLength"}
+	tools := map[string]func(profile string) (detectOutput, error){
+		"humanizer_detect": func(profile string) (detectOutput, error) {
+			_, out, err := handleDetect(context.Background(), nil,
+				detectInput{Text: text, Rules: only, Profile: profile})
+			return out, err
+		},
+		"humanizer_detect_file": func(profile string) (detectOutput, error) {
+			_, out, err := handleDetectFile(context.Background(), nil,
+				detectFileInput{Path: doc, Rules: only, Profile: profile})
+			return out, err
+		},
+	}
+	for name, run := range tools {
+		t.Run(name, func(t *testing.T) {
+			for profile, want := range map[string]int{"message": 1, "doc": 0, "": 0} {
+				out, err := run(profile)
+				if err != nil {
+					t.Fatalf("profile %q: %v", profile, err)
+				}
+				if len(out.Findings) != want || string(out.Profile) != profile {
+					t.Errorf("profile %q: ran %q with %+v, want %d findings",
+						profile, out.Profile, out.Findings, want)
+				}
+			}
+			if _, err := run("email"); err == nil ||
+				!strings.Contains(err.Error(), "unknown profile") {
+				t.Errorf("error = %v, want an unknown profile error", err)
+			}
+		})
+	}
+}
+
+// TestHandleDetectFileOfAnotherType checks that a Go file does not come back
+// as clean prose.
+func TestHandleDetectFileOfAnotherType(t *testing.T) {
+	if _, err := exec.LookPath("vale"); err != nil {
+		t.Skip("vale not installed")
+	}
+	t.Setenv("HUMANIZER_CACHE_DIR", t.TempDir())
+	_, out, err := handleDetectFile(context.Background(), nil,
+		detectFileInput{Path: filepath.Join(sampleDir(t), "cmd.go")})
+	if err != nil {
+		t.Fatalf("handleDetectFile: %v", err)
+	}
+	if len(out.Findings) != 0 || len(out.Notes) != 1 ||
+		!strings.Contains(out.Notes[0], "did not run on cmd.go") {
+		t.Errorf("findings = %+v, notes = %q; want one note", out.Findings, out.Notes)
+	}
+}
+
+// TestDetectToolsReportSkippedRules runs the tools that shell out to vale with
+// a vale that skips a rule: the warning is in notes.
+func TestDetectToolsReportSkippedRules(t *testing.T) {
+	bin := t.TempDir()
+	script := "#!/bin/sh\necho 'W101 Skipped Humanizer.RuleOfThree on doc.md.' >&2\necho '{}'\n"
+	if err := os.WriteFile(filepath.Join(bin, "vale"), []byte(script), 0o755); err != nil {
+		t.Fatalf("write vale: %v", err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	t.Setenv("HUMANIZER_CACHE_DIR", t.TempDir())
+	want := []string{"vale: Skipped Humanizer.RuleOfThree on doc.md."}
+
+	_, out, err := handleDetect(context.Background(), nil, detectInput{Text: "Some text."})
+	if err != nil {
+		t.Fatalf("handleDetect: %v", err)
+	}
+	if !slices.Equal(out.Notes, want) {
+		t.Errorf("humanizer_detect notes = %q, want %q", out.Notes, want)
+	}
+
+	doc := filepath.Join(t.TempDir(), "doc.md")
+	if err := os.WriteFile(doc, []byte("Some text.\n"), 0o600); err != nil {
+		t.Fatalf("write doc: %v", err)
+	}
+	_, out, err = handleDetectFile(context.Background(), nil, detectFileInput{Path: doc})
+	if err != nil {
+		t.Fatalf("handleDetectFile: %v", err)
+	}
+	if !slices.Equal(out.Notes, want) {
+		t.Errorf("humanizer_detect_file notes = %q, want %q", out.Notes, want)
+	}
+
+	_, scan, err := handleScanGo(context.Background(), nil,
+		scanGoInput{Path: filepath.Join(sampleDir(t), "cmd.go")})
+	if err != nil {
+		t.Fatalf("handleScanGo: %v", err)
+	}
+	if got := scan.Files[0].Detection.Notes; !slices.Equal(got, want) {
+		t.Errorf("humanizer_scan_go notes = %q, want %q", got, want)
 	}
 }

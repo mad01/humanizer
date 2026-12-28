@@ -28,7 +28,7 @@ type Rule struct {
 	After           string `json:"after,omitempty"`
 	Reference       string `json:"reference,omitempty"`
 	// Profiles lists the STE-lite profiles (procedure, description) that
-	// run the rule. Humanizer rules carry none: they run without a profile.
+	// run the rule. Humanizer rules carry none: they run in every other run.
 	Profiles []string `json:"profiles,omitempty"`
 	// File is the relative path within the embedded pack (e.g.
 	// "vale/styles/Humanizer/AIVocabulary.yml"). Useful for debugging and

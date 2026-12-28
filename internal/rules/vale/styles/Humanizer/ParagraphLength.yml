@@ -1,7 +1,7 @@
 # humanizer-id: Humanizer.ParagraphLength
 # humanizer-name: Long paragraph
 # humanizer-category: clarity
-# humanizer-summary: A paragraph that runs past 150 words.
+# humanizer-summary: A paragraph that runs past 150 words, or past the cap of a text-type profile.
 # humanizer-rationale: A wall of text is the first thing a reader skips. One paragraph should carry one idea; when it carries three, the reader has to find the seams. Break it where the topic shifts.
 # humanizer-before: |
 #   The install step builds the binary from source, copies it into the local bin directory, signs it with the local identity, and then restarts the service through the process manager so the new build picks up the changed configuration. After that it checks the version endpoint to confirm the running process reports the commit it just built, because the process manager can report success while an old binary keeps running if the restart raced the copy. If the version does not match, it retries the restart once, waits for the health check to pass, and compares again, and only then writes the build stamp that the next run reads to decide whether a rebuild is needed at all. The stamp records the tree hash of the component directory rather than the commit, so an unrelated commit elsewhere in the repo does not trigger a rebuild, and a change to the component's own files always does, even when it was committed together with something else. Finally it prints a one-line summary with the version, the path, and the elapsed time.

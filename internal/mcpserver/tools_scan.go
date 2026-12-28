@@ -97,11 +97,11 @@ func handleScanGo(
 			})
 		}
 		if detect {
-			findings, err := detectBlocks(ctx, f.Blocks)
+			findings, notes, err := detectBlocks(ctx, f.Blocks)
 			if err != nil {
 				return nil, scanGoOutput{}, fmt.Errorf("humanizer_scan_go: %s: %w", f.Path, err)
 			}
-			detOut := buildDetectOutput(findings)
+			detOut := buildDetectOutput(findings, notes)
 			sf.Detection = &detOut
 		}
 		out.Files = append(out.Files, sf)
@@ -114,16 +114,19 @@ func handleScanGo(
 // a single document so vale runs once per file, then maps each finding's
 // line back through the document to the Go source line it came from. Mirrors
 // the CLI's detectDoc (internal/cli/scan.go).
-func detectBlocks(ctx context.Context, blocks []goscan.Block) ([]rules.Finding, error) {
+func detectBlocks(
+	ctx context.Context,
+	blocks []goscan.Block,
+) (findings []rules.Finding, notes []string, err error) {
 	doc := goscan.Render(blocks)
-	findings, err := rules.Detect(ctx, doc.Text, rules.DetectOptions{})
+	findings, notes, err = rules.Detect(ctx, doc.Text, rules.DetectOptions{})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for i := range findings {
 		findings[i].Line = doc.SourceLine(findings[i].Line)
 	}
-	return findings, nil
+	return findings, notes, nil
 }
 
 // scanGoPathError turns a sandbox permission denial into a structured error

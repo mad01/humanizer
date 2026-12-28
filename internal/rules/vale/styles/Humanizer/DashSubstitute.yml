@@ -2,7 +2,7 @@
 # humanizer-name: Dash substitute
 # humanizer-category: style
 # humanizer-summary: Double hyphens or spaced en-dashes standing in for em-dashes.
-# humanizer-rationale: When a channel strips typography, the LLM em-dash habit surfaces as -- or a spaced en-dash; same tell, different bytes.
+# humanizer-rationale: Where a channel strips typography, an em dash shows up as -- or a spaced en-dash. The house style rule for the em dash covers these forms too.
 # humanizer-before: The build is fast -- most runs finish in seconds.
 # humanizer-after: The build is fast; most runs finish in seconds.
 # humanizer-reference: Wikipedia:Signs_of_AI_writing#Em_dash_overuse

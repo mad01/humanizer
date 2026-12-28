@@ -32,9 +32,8 @@ the same input always yields the same findings.
 
 Two independent paths cover different tells. Vale span rules match specific
 phrasing with line and column positions. The statistical checks
-(sentence-length uniformity, contraction rate, type-token ratio, em-dash
-density, heading density, anaphora) run on the whole sample and are
-size-gated so short
+(sentence-length uniformity, contraction rate, em-dash density, heading
+density, anaphora) run on the whole sample and are size-gated so short
 snippets don't produce noise. Neither path alone gives full coverage, so
 both ship in one tool.
 

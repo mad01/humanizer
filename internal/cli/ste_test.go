@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,18 +23,31 @@ const (
 	steScopedRepo = "../../testdata/ste/scoped"
 )
 
-// runSTECmd executes `humanizer ste` with args from default flags and returns
-// its output, the exit code the process would use, and the error Execute
-// returned. The style-pack cache goes to a temp dir.
+// runSTECmd executes `humanizer ste` with args; see runRootCmd.
 func runSTECmd(t *testing.T, args ...string) (string, int, error) {
+	t.Helper()
+	return runRootCmd(t, append([]string{"ste"}, args...)...)
+}
+
+// runRootCmd executes humanizer with args from default flags and returns its
+// output, the exit code the process would use, and the error Execute
+// returned. The style-pack cache goes to a temp dir.
+func runRootCmd(t *testing.T, args ...string) (string, int, error) {
+	t.Helper()
+	var buf bytes.Buffer
+	code, err := execRootCmd(t, &buf, &buf, args...)
+	return buf.String(), code, err
+}
+
+// execRootCmd is runRootCmd with stdout and stderr kept apart.
+func execRootCmd(t *testing.T, stdout, stderr io.Writer, args ...string) (int, error) {
 	t.Helper()
 	t.Setenv("HUMANIZER_CACHE_DIR", t.TempDir())
 	cobratest.ResetFlags(t, rootCmd)
 	pendingExitCode = 0
-	var buf bytes.Buffer
-	rootCmd.SetOut(&buf)
-	rootCmd.SetErr(&buf)
-	rootCmd.SetArgs(append([]string{"ste"}, args...))
+	rootCmd.SetOut(stdout)
+	rootCmd.SetErr(stderr)
+	rootCmd.SetArgs(args)
 	t.Cleanup(func() {
 		rootCmd.SetArgs(nil)
 		rootCmd.SetOut(nil)
@@ -45,7 +59,7 @@ func runSTECmd(t *testing.T, args ...string) (string, int, error) {
 	if err != nil {
 		code = ExitCode(err)
 	}
-	return buf.String(), code, err
+	return code, err
 }
 
 func requireVale(t *testing.T) {
@@ -124,6 +138,7 @@ func TestSTECmdErrorsExitTwo(t *testing.T) {
 	}{
 		{name: "missing profile", args: []string{steCleanBrief}},
 		{name: "unknown profile", args: []string{"--profile", "steps", steCleanBrief}},
+		{name: "text-type profile", args: []string{"--profile", "message", steCleanBrief}},
 		{name: "unknown flag", args: []string{"--profile", "procedure", "--bogus"}},
 		{
 			name: "two files",

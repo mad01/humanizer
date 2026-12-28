@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -107,20 +106,11 @@ func steFlagError(_ *cobra.Command, err error) error {
 	return withExitCode(steExitError, err)
 }
 
-// stePayload is the --json output: the humanizer_detect shape plus the
-// profile that ran.
-type stePayload struct {
-	Findings []rules.Finding `json:"findings"`
-	Summary  rules.Summary   `json:"summary"`
-	Engine   string          `json:"engine"`
-	Profile  rules.Profile   `json:"profile"`
-}
-
 func runSTE(cmd *cobra.Command, args []string) error {
 	if steProfile == "" {
 		return errors.New("--profile is required: procedure or description")
 	}
-	profile, err := rules.ParseProfile(steProfile)
+	profile, err := rules.ParseProfile(steProfile, rules.KindSTE)
 	if err != nil {
 		return err
 	}
@@ -132,11 +122,11 @@ func runSTE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	gloss, err := repoGlossary(cmd.ErrOrStderr(), location)
+	gloss, notes, err := repoGlossary(cmd.ErrOrStderr(), location)
 	if err != nil {
 		return err
 	}
-	findings, err := rules.Detect(context.Background(), text, rules.DetectOptions{
+	findings, valeNotes, err := rules.Detect(context.Background(), text, rules.DetectOptions{
 		Profile:     profile,
 		Glossary:    gloss,
 		MinSeverity: steMinSeverity,
@@ -144,7 +134,9 @@ func runSTE(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := printSTE(cmd.OutOrStdout(), profile, findings); err != nil {
+	printNotes(cmd.ErrOrStderr(), valeNotes)
+	notes = append(notes, valeNotes...)
+	if err := printSTE(cmd.OutOrStdout(), profile, findings, notes); err != nil {
 		return err
 	}
 	if len(findings) > 0 {
@@ -174,49 +166,43 @@ func glossaryLocation(args []string) (string, error) {
 
 // repoGlossary returns the glossary rule of --repo for text at location, or
 // nil without a repo; --path without --repo is an error. location is
-// absolute, relative to the repo root, or empty for every glossary. It
-// prints the _Avoid_ pieces the glossaries skip to stderr, so a broken line
-// is visible without failing the check.
-func repoGlossary(stderr io.Writer, location string) ([]byte, error) {
+// absolute, relative to the repo root, or empty for every glossary. The notes
+// are the _Avoid_ pieces the glossaries skip. They go to stderr too, so a
+// broken line is visible without failing the check.
+func repoGlossary(stderr io.Writer, location string) (rule []byte, notes []string, err error) {
 	if steRepo == "" {
 		if stePath != "" {
-			return nil, errors.New("--path needs --repo")
+			return nil, nil, errors.New("--path needs --repo")
 		}
-		return nil, nil
+		return nil, nil, nil
 	}
 	repo, err := glossary.Load(steRepo)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	for _, w := range repo.Warnings() {
-		fmt.Fprintf(stderr, "humanizer: %s\n", w)
-	}
-	return repo.Rule(repo.Target(location)), nil
+	notes = repo.Warnings()
+	printNotes(stderr, notes)
+	return repo.Rule(repo.Target(location)), notes, nil
 }
 
-func printSTE(w io.Writer, profile rules.Profile, findings []rules.Finding) error {
-	if !steJSON {
-		printFindings(w, findings)
-		return nil
+func printSTE(
+	w io.Writer,
+	profile rules.Profile,
+	findings []rules.Finding,
+	notes []string,
+) error {
+	if steJSON {
+		return printFindingsJSON(w, profile, findings, notes)
 	}
-	if findings == nil {
-		findings = []rules.Finding{}
-	}
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	return enc.Encode(stePayload{
-		Findings: findings,
-		Summary:  rules.Summarize(findings),
-		Engine:   "vale",
-		Profile:  profile,
-	})
+	printFindings(w, findings)
+	return nil
 }
 
 func runSTEGlossary(cmd *cobra.Command) error {
 	if steRepo == "" {
 		return errors.New("--repo is required")
 	}
-	rule, err := repoGlossary(cmd.ErrOrStderr(), stePath)
+	rule, _, err := repoGlossary(cmd.ErrOrStderr(), stePath)
 	if err != nil {
 		return err
 	}

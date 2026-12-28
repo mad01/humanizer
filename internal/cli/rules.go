@@ -84,12 +84,29 @@ var rulesExplainCmd = &cobra.Command{
 	},
 }
 
+var rulesProfilesCmd = &cobra.Command{
+	Use:   "profiles",
+	Short: "List the text profiles, what each is for, and its limits (experimental)",
+	Args:  cobra.NoArgs,
+	Run: func(cmd *cobra.Command, _ []string) {
+		out := cmd.OutOrStdout()
+		for _, p := range rules.Profiles() {
+			fmt.Fprintf(out, "%-12s %-10s %s\n", p.Name, p.Kind, p.Describe())
+			if p.Kind == rules.KindText {
+				fmt.Fprintf(out, "%-23s whole text, with detect --statistical: %s\n",
+					"", p.Whole.Describe())
+			}
+		}
+	},
+}
+
 func init() {
 	rulesListCmd.Flags().
 		StringVar(&rulesListCategory, "category", "", "filter by category (content|language|style|communication|clarity|ste)")
 	rulesListCmd.Flags().BoolVar(&rulesListJSON, "json", false, "emit rules as JSON")
 	rulesCmd.AddCommand(rulesListCmd)
 	rulesCmd.AddCommand(rulesExplainCmd)
+	rulesCmd.AddCommand(rulesProfilesCmd)
 	rootCmd.AddCommand(rulesCmd)
 }
 

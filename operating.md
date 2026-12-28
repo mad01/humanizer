@@ -21,14 +21,22 @@ embedded in the binary and extracted to a cache directory on first use. The
 statistical detector, voice profiler, and watermark scrub (`lint`/`fix`) are
 pure Go with no subprocess and keep working when vale is missing.
 
-The experimental Simplified Technical English (STE) check (`humanizer ste`, or
-`humanizer_detect` with a profile) runs the same vale binary against a
-second embedded style, for messages one agent writes for another. With a
-repo path it first reads every CONTEXT.md under the repo and turns the
-`_Avoid_` lines that apply to the checked text into one generated
-substitution rule. A CONTEXT.md applies to its own directory and everything
-below it; text with no location in the repo gets all of them. Exit codes: 0 clean,
-1 findings, 2 error. Integrations parse the `--json` payload, not the exit
+Experimental: a run can take a profile, of one of two kinds. A text-type
+profile (`message`, `blog`, `doc`, `pr`) fits the limits to one type of text.
+A run of `humanizer detect` with one uses the same Humanizer style with other
+length caps. Add `--statistical` for the limits on the whole text, such as
+the word budget of a message. Those are pure Go too.
+`humanizer rules profiles` lists every profile and its limits.
+
+The other kind is for the Simplified Technical English (STE) check. It runs
+with `humanizer ste`, or with `humanizer_detect` and the profile `procedure`
+or `description`. That check runs the same vale binary against a second
+embedded style, for messages one agent writes for another. With a repo path
+it first reads every CONTEXT.md under the repo and turns the `_Avoid_` lines
+that apply to the checked text into one generated substitution rule. A
+CONTEXT.md applies to its own directory and everything below it; text with no
+location in the repo gets all of them. `ste` exit codes: 0 clean, 1 findings,
+2 error. Integrations parse the `--json` payload, not the exit
 code.
 
 ## where state lives
@@ -36,13 +44,23 @@ code.
 Nothing persists between runs: humanizer reads no config file, keeps no
 store, and writes no log. The one on-disk artifact is the extracted vale
 style pack, default {{.StorePath}} (HUMANIZER_CACHE_DIR or XDG_CACHE_HOME
-override it). An STE run adds `ste/<key>/` inside it: a config, a copy of
-the STE style, and the generated glossary rule, keyed by the glossary's
-hash. Each run touches its own run dir and removes the ones no run used
-for seven days. It is a regenerable cache: a run rewrites any file that
-drifted from the embedded copy, so deleting the directory is always safe.
+override it). A `humanizer detect` run with a text-type profile adds
+`.vale.<name>.ini` beside the style pack's own `.vale.ini`: the same config
+plus that profile's caps. There is one file per profile, and no other run
+reads it. An STE run adds `ste/<key>/`: a config, a copy of the STE style,
+and the generated glossary rule, keyed by the glossary's hash. Each STE run
+touches its own run dir and removes the ones no run used for seven days. The
+whole directory is a regenerable cache: a run rewrites any file that drifted
+from the embedded copy, so deleting it is always safe.
 
 ## failure modes
+
+A profile is refused: each kind has its own command. `detect` takes the
+text-type profiles and `ste` takes `procedure` and `description`; the error
+names the command to use. `--max-words` (`max_words` over MCP) sets the word
+budget of `message` and is an error with any other profile. With
+`--statistical`, `--rule` takes only the rules that run checks; the error
+lists the IDs or names the profile the rule needs.
 
 MCP tools absent entirely: registration is machine-private wiring that lives
 outside this component, so a session may simply not have the server
@@ -54,8 +72,25 @@ restart the session.
 
 Detect fails while other tools work: the `vale` binary is missing from
 PATH. Detection is the only path that needs it. Confirm with
-`humanizer_status` (MCP) or `which vale`; install with `mise use -g vale`
-or `go install github.com/vale-cli/vale/v3/cmd/vale@latest`.
+`humanizer_status` (MCP) or `which vale`; install with
+`mise use -g vale@3.33.2` or
+`go install github.com/vale-cli/vale/v3/cmd/vale@v3.33.2`. The style pack is
+tested with that version.
+
+A run warns that vale skipped a rule: the rule ran out of time on that text,
+so its findings are missing and the other rules' findings stand. The CLI
+prints the warning on stderr; `--json` and the MCP tools return it in
+`notes`. Shorten or split the text and run it again.
+
+`humanizer_detect_file` returns no findings and a note that the prose rules
+did not run: they check .md, .markdown and .txt files, in lower case. Use
+`humanizer_scan_go` for Go source, and pass the text of any other file to
+`humanizer_detect`.
+
+Findings differ between two machines: compare `vale --version` first. A
+`go install` build prints `master` there; `go version -m "$(which vale)"`
+shows its version. The user-level vale config plays no part, because humanizer runs vale with
+`--no-global`.
 
 `humanizer rewrite` fails while detection works: the `ollama` and
 `openai-compatible` backends are CLI-only and need a reachable model

@@ -19,8 +19,8 @@ type detectInput struct {
 	Text        string   `json:"text"                   jsonschema:"the text to scan for AI-writing patterns"`
 	Rules       []string `json:"rules,omitempty"        jsonschema:"restrict detection to these rule IDs (e.g. Humanizer.AIVocabulary); empty = all; use humanizer_rules_list to discover IDs"`
 	MinSeverity string   `json:"min_severity,omitempty" jsonschema:"filter findings below this severity: suggestion, warning, or error (default suggestion)"`
-	Profile     string   `json:"profile,omitempty"      jsonschema:"experimental: run the STE-lite rules instead of the Humanizer pack: procedure for task briefs and steps, description for status reports and summaries; empty runs the Humanizer pack"`
-	Repo        string   `json:"repo,omitempty"         jsonschema:"experimental: absolute repo path whose CONTEXT.md glossaries become STE.Glossary substitutions at suggestion level; needs profile"`
+	Profile     string   `json:"profile,omitempty"      jsonschema:"experimental: the kind of text. message, blog, doc or pr runs the Humanizer pack with length caps for that type of text. procedure (task briefs, steps) or description (status reports, summaries) runs the STE-lite rules instead of the pack. Empty runs the pack with its own caps"`
+	Repo        string   `json:"repo,omitempty"         jsonschema:"experimental: absolute repo path whose CONTEXT.md glossaries become STE.Glossary substitutions at suggestion level; needs profile procedure or description"`
 	Path        string   `json:"path,omitempty"         jsonschema:"experimental: file or directory the text belongs to, absolute or relative to repo; only the CONTEXT.md glossaries on its path apply, since a CONTEXT.md governs its own directory and everything below it; empty applies every glossary in the repo; needs repo"`
 }
 
@@ -28,6 +28,7 @@ type detectFileInput struct {
 	Path        string   `json:"path"                   jsonschema:"absolute path to a file to lint"`
 	Rules       []string `json:"rules,omitempty"        jsonschema:"restrict detection to these rule IDs; empty = all"`
 	MinSeverity string   `json:"min_severity,omitempty" jsonschema:"filter findings below this severity: suggestion, warning, or error"`
+	Profile     string   `json:"profile,omitempty"      jsonschema:"experimental: the kind of text, with the same names as the profile of humanizer_detect: message, blog, doc or pr for length caps, procedure or description for the STE-lite rules; empty runs the Humanizer pack with its own caps"`
 }
 
 type detectFinding struct {
@@ -46,17 +47,19 @@ type detectOutput struct {
 	Findings []detectFinding `json:"findings"`
 	Summary  rules.Summary   `json:"summary"`
 	Engine   string          `json:"engine"`
-	Notes    []string        `json:"notes,omitempty" jsonschema:"warnings about the run, such as glossary synonyms skipped because the rule cannot match them"`
+	Profile  rules.Profile   `json:"profile,omitempty" jsonschema:"the profile that ran; absent for a run without one"`
+	Notes    []string        `json:"notes,omitempty" jsonschema:"warnings about the run, such as glossary synonyms skipped because the rule cannot match them, a rule vale skipped because it ran out of time, or a file type the rules do not check"`
 }
 
 func registerDetectTools(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "humanizer_detect",
-		Description: "Scan a block of text for AI-writing patterns from Wikipedia's \"Signs of AI writing\" (em-dash overuse, smart quotes, filler phrases, sycophancy, signposting, bold overuse, AI vocabulary, promotional language, copula avoidance, and more). " +
+		Description: "Scan a block of text for AI-writing patterns from Wikipedia's \"Signs of AI writing\" (smart quotes, filler phrases, sycophancy, signposting, bold overuse, AI vocabulary, promotional language, copula avoidance, and more). Also flags em-dashes as a house style rule. " +
 			"Backed by the vale CLI running an embedded Humanizer style pack. " +
 			"Returns findings with rule_id (e.g. Humanizer.AIVocabulary), severity (suggestion|warning|error), line, column, matched text, and message. " +
 			"Use before rewriting AI-heavy text so the rewrite targets are concrete. " +
 			"Filter with rules=[...] to check specific patterns, or min_severity=error for only the highest-confidence tells. " +
+			"To check one type of text (experimental), pass its profile: " + textProfileUses() + ". The pack runs with those caps and every other rule unchanged. Pass the same profile to humanizer_detect_statistical for its limits on the text as a whole. " +
 			"To check a message one agent writes for another (experimental), pass profile=procedure (task briefs, steps) or profile=description (status reports): that runs the STE-lite rules (STE.* IDs, shaped on Simplified Technical English) instead of the Humanizer pack. " +
 			"Add repo=<absolute path> to flag the synonyms the repo's CONTEXT.md glossaries ban, and path=<file or directory> to apply only the glossaries that govern that location.",
 		Annotations: &mcp.ToolAnnotations{
@@ -68,13 +71,22 @@ func registerDetectTools(s *mcp.Server) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name: "humanizer_detect_file",
 		Description: "Scan a file on disk for AI-writing patterns. Use instead of humanizer_detect when the text is already in a file: saves a read and lets vale use the real extension for format detection. " +
-			"Takes an absolute path. Under the MCP sandbox only prose files (.md/.markdown/.txt) and Go sources (.go) beneath the allowRead roots in the sandbox settings (~/.config/srt/humanizer.json), plus /tmp paths, are readable; this tool still only makes sense on prose, so use humanizer_scan_go for Go source. " +
-			"For anything else pass the text via humanizer_detect. Returns the same findings shape as humanizer_detect.",
+			"Takes an absolute path. Under the MCP sandbox only prose files (.md/.markdown/.txt) and Go sources (.go) beneath the allowRead roots in the sandbox settings (~/.config/srt/humanizer.json), plus /tmp paths, are readable; this tool still only makes sense on prose, so use humanizer_scan_go for Go source. A file that is not .md, .markdown or .txt gets no findings and a note that the rules did not run on it. " +
+			"For anything else pass the text via humanizer_detect. Takes the same profile names as humanizer_detect (experimental), without the repo glossary. Returns the same findings shape as humanizer_detect.",
 		Annotations: &mcp.ToolAnnotations{
 			OpenWorldHint: new(false),
 			ReadOnlyHint:  true,
 		},
 	}, handleDetectFile)
+}
+
+// textProfileUses lists the text-type profiles for a tool description.
+func textProfileUses() string {
+	var uses []string
+	for _, p := range rules.Profiles(rules.KindText) {
+		uses = append(uses, fmt.Sprintf("%s (%s)", p.Name, p.Describe()))
+	}
+	return strings.Join(uses, ", ")
 }
 
 func handleDetect(
@@ -89,12 +101,12 @@ func handleDetect(
 	if err != nil {
 		return nil, detectOutput{}, fmt.Errorf("humanizer_detect: %w", err)
 	}
-	findings, err := rules.Detect(ctx, in.Text, opts)
+	findings, valeNotes, err := rules.Detect(ctx, in.Text, opts)
 	if err != nil {
 		return nil, detectOutput{}, fmt.Errorf("humanizer_detect: %w", err)
 	}
-	out := buildDetectOutput(findings)
-	out.Notes = notes
+	out := buildDetectOutput(findings, append(notes, valeNotes...))
+	out.Profile = opts.Profile
 	return nil, out, nil
 }
 
@@ -110,23 +122,14 @@ func detectOptions(in detectInput) (rules.DetectOptions, []string, error) {
 			)
 		}
 	}
-	if in.Path != "" && in.Repo == "" {
-		return rules.DetectOptions{}, nil, errors.New("path needs repo")
-	}
-	opts := rules.DetectOptions{Rules: in.Rules, MinSeverity: in.MinSeverity}
-	if in.Profile == "" {
-		if in.Repo != "" {
-			return rules.DetectOptions{}, nil, errors.New(
-				"repo needs profile (procedure or description)",
-			)
-		}
-		return opts, nil, nil
-	}
-	profile, err := rules.ParseProfile(in.Profile)
+	profile, err := parseProfile(in.Profile)
 	if err != nil {
 		return rules.DetectOptions{}, nil, err
 	}
-	opts.Profile = profile
+	if err := checkGlossaryFields(profile, in); err != nil {
+		return rules.DetectOptions{}, nil, err
+	}
+	opts := rules.DetectOptions{Rules: in.Rules, MinSeverity: in.MinSeverity, Profile: profile}
 	if in.Repo == "" {
 		return opts, nil, nil
 	}
@@ -144,6 +147,34 @@ func detectOptions(in detectInput) (rules.DetectOptions, []string, error) {
 	return opts, repo.Warnings(), nil
 }
 
+// parseProfile resolves the optional profile field of a detect tool, which
+// takes a profile of either kind.
+func parseProfile(name string) (rules.Profile, error) {
+	if name == "" {
+		return "", nil
+	}
+	return rules.ParseProfile(name)
+}
+
+// checkGlossaryFields rejects a repo or path that would have no effect: only
+// an STE profile runs the glossary, and path only narrows repo.
+func checkGlossaryFields(profile rules.Profile, in detectInput) error {
+	if in.Repo == "" && in.Path == "" {
+		return nil
+	}
+	ste := rules.ProfileNames(rules.KindSTE)
+	if spec, ok := profile.Spec(); ok && spec.Kind != rules.KindSTE {
+		return fmt.Errorf("repo and path need profile %s: %s runs no glossary", ste, profile)
+	}
+	if in.Repo == "" {
+		return errors.New("path needs repo")
+	}
+	if profile == "" {
+		return fmt.Errorf("repo needs profile (%s)", ste)
+	}
+	return nil
+}
+
 func handleDetectFile(
 	ctx context.Context,
 	_ *mcp.CallToolRequest,
@@ -157,9 +188,14 @@ func handleDetectFile(
 			return nil, detectOutput{}, fmt.Errorf("humanizer_detect_file: unknown rule %q", id)
 		}
 	}
-	findings, err := rules.DetectFile(ctx, in.Path, rules.DetectOptions{
+	profile, err := parseProfile(in.Profile)
+	if err != nil {
+		return nil, detectOutput{}, fmt.Errorf("humanizer_detect_file: %w", err)
+	}
+	findings, notes, err := rules.DetectFile(ctx, in.Path, rules.DetectOptions{
 		Rules:       in.Rules,
 		MinSeverity: in.MinSeverity,
+		Profile:     profile,
 	})
 	if err != nil {
 		return nil, detectOutput{}, fmt.Errorf(
@@ -167,7 +203,9 @@ func handleDetectFile(
 			detectFileError(err, in.Path),
 		)
 	}
-	return nil, buildDetectOutput(findings), nil
+	out := buildDetectOutput(findings, notes)
+	out.Profile = profile
+	return nil, out, nil
 }
 
 // detectFileError turns a sandbox permission denial into a structured error
@@ -223,11 +261,12 @@ func repoGlossaryError(err error, repo, cliForm string) error {
 	return fmt.Errorf("%s: %w", redirect, err)
 }
 
-func buildDetectOutput(findings []rules.Finding) detectOutput {
+func buildDetectOutput(findings []rules.Finding, notes []string) detectOutput {
 	out := detectOutput{
 		Findings: make([]detectFinding, 0, len(findings)),
 		Summary:  rules.Summarize(findings),
 		Engine:   "vale",
+		Notes:    notes,
 	}
 	for _, f := range findings {
 		out.Findings = append(out.Findings, detectFinding{

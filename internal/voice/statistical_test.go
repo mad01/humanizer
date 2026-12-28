@@ -1,6 +1,7 @@
 package voice
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -76,7 +77,7 @@ func TestEmDashDensity(t *testing.T) {
 
 func TestEmDashDensitySkipsSparse(t *testing.T) {
 	// ~1500 words with 2 em-dashes → density ~0.13 per 100 words, under
-	// the ceiling; two dashes across a long document is human-range.
+	// the ceiling; two dashes across a long document is within house style.
 	text := strings.Repeat(
 		"This is a perfectly ordinary sentence about the work we did today and why it went the way it did. ",
 		80,
@@ -180,15 +181,6 @@ func TestAnaphoraIgnoresSingleLetterOpeners(t *testing.T) {
 	}
 }
 
-func TestLowLexicalDiversity(t *testing.T) {
-	// 200+ words, tiny vocabulary → low TTR.
-	text := strings.Repeat("data data data system system process process flow flow run ", 25)
-	fs := DetectStatistical(text)
-	if !hasRule(fs, "Humanizer.LowLexicalDiversity") {
-		t.Fatalf("expected LowLexicalDiversity to fire, got %+v", fs)
-	}
-}
-
 func TestHeadingDensity(t *testing.T) {
 	var b strings.Builder
 	for range 4 {
@@ -202,9 +194,30 @@ func TestHeadingDensity(t *testing.T) {
 	}
 }
 
+// TestSampleRuleIDs holds the list a rule filter is checked against to what
+// DetectStatistical reports, over texts that trip every check.
+func TestSampleRuleIDs(t *testing.T) {
+	line := "The rollout finished on Tuesday and nothing broke overnight. "
+	var got []string
+	for _, text := range []string{
+		strings.Repeat(line, 60),
+		"The deploy went out this morning and the dashboards look clean — no errors so far in any region.",
+		"## One\n\n## Two\n\n" + strings.Repeat(line, 12) + "One — two — three.",
+	} {
+		for _, f := range DetectStatistical(text) {
+			got = append(got, f.RuleID)
+		}
+	}
+	slices.Sort(got)
+	want := slices.Sorted(slices.Values(sampleRuleIDs))
+	if got = slices.Compact(got); !slices.Equal(got, want) {
+		t.Errorf("reported rules = %q, want %q", got, want)
+	}
+}
+
 func TestNaturalProseStaysQuiet(t *testing.T) {
 	// Varied, contraction-rich human-ish prose under the size gates: should
-	// produce few or no statistical findings (no uniformity / TTR / em-dash).
+	// produce few or no statistical findings (no uniformity / em-dash).
 	text := "I rewrote the cache layer yesterday. It's smaller now, and the retry storm we kept hitting on Mondays is gone. " +
 		"Took about three hours, mostly untangling the old eviction logic. The tricky part wasn't the code; it was proving the old behavior first."
 	fs := DetectStatistical(text)
