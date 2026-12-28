@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/mad01/humanizer/compare/v0.25.1...v0.26.0) (2026-12-28)
+
+
+### Features
+
+* add clarity rules, rule tests and a hit-rate run ([#14](https://github.com/mad01/humanizer/issues/14)) ([3f54c26](https://github.com/mad01/humanizer/commit/3f54c264d4b6d428f39b1ede3bb53ad7f5070f3d))
+
 ## [0.25.1](https://github.com/mad01/humanizer/compare/v0.25.0...v0.25.1) (2026-12-28)
 
 
