@@ -1,0 +1,24 @@
+# humanizer-id: Humanizer.NoTradeoffPromise
+# humanizer-name: Promise without a tradeoff
+# humanizer-category: content
+# humanizer-summary: A gain that costs nothing ("without sacrificing quality", "without compromising on security").
+# humanizer-rationale: Most changes cost something, and the phrase hides what. A reader who has to choose needs the cost, or the number that shows there is none.
+# humanizer-before: The new cache cuts response times without sacrificing accuracy.
+# humanizer-after: The new cache cuts response times by half and can serve a result that is up to a minute old.
+# humanizer-reference: Wikipedia:Signs_of_AI_writing#Promotional_language
+extends: existence
+message: "Promise without a tradeoff: '%s'. Name the cost, or give the number that shows there is none."
+level: suggestion
+ignorecase: true
+tokens:
+  - 'without (?:sacrificing|compromising)(?:[ -]\w+){0,4}?[ -](?:quality|speed|performance|security|safety|accuracy)'
+tests:
+  - name: flags the promise
+    input: |
+      It is fast without sacrificing quality. It scales without compromising on the overall security of the data.
+    contains:
+      - "'without sacrificing quality'"
+      - "'without compromising on the overall security'"
+  - name: leaves a named cost and other objects alone
+    input: You get speed by sacrificing accuracy. They won without sacrificing a single piece, and the quality of play was high.
+    want: ''

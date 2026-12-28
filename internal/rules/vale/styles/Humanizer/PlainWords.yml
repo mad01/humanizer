@@ -6,6 +6,11 @@
 # humanizer-before: Ascertain that sufficient capacity exists, then initiate the rollout approximately one hour later and assist the numerous teams that depend on it.
 # humanizer-after: Check that there is enough capacity, then start the rollout about an hour later and help the many teams that depend on it.
 # humanizer-reference: https://vale.sh/explorer/RedHat (RedHat.SimpleWords)
+# Part of the swaps come from PlainLanguage.SimpleWords (MIT,
+# vale-cli/PlainLanguage @936fcee; the license is in the NOTICE file of this
+# pack). Its entries that another rule flags are left out. So are the everyday
+# words of technical text (ensure, currently, determine, previous) and those
+# where the swap changes the sense (order of magnitude, whereas, failed to).
 extends: substitution
 message: "Plain word: use '%s' instead of '%s'."
 level: suggestion
@@ -13,38 +18,142 @@ ignorecase: true
 action:
   name: replace
 swap:
-  'accomplish(?:es|ed)?': do
+  'accomplish(?:es|ed|ing)?': do
+  'accorded': given
+  'accordingly': so
+  'accru(?:e|es|ed|ing)': add
   'additional': extra
-  'the aforementioned': those
+  'addressees are requested to': please
+  'addressees': you
+  'adjacent to': next to
+  'adversely impact on': hurt
+  'afford an opportunity': allow
   'amongst': among
+  'anticipat(?:e|es|ed|ing)': expect
+  'apparent': clear
   'approximately': about
-  'ascertain(?:s|ed)?': find out
+  'are applicable to': apply to
+  'arrive onboard': arrive
+  'as a means of': to
+  'as prescribed by': by
+  'ascertain(?:s|ed|ing)?': find out
   'assistance': help
-  'commence(?:s|d)?': start
+  '(?<!-)assist(?:s|ed|ing)?': help
+  'attain(?:s|ed|ing)?': reach
+  'commenc(?:e|es|ed|ing)': start
+  'compris(?:e|es|ing)': include
+  'concerning': about
   'consequently': so
-  'demonstrate(?:s|d)?': show
-  'exhibit(?:s|ed)?': show
-  'expedite(?:s|d)?': speed up
+  'consolidat(?:e|es|ed|ing)': combine
+  'constitut(?:e|es|ing)': make up
+  'conven(?:e|es|ed|ing)': meet
+  'demonstrat(?:e|es|ed|ing)': show
+  'depart(?:s|ed|ing)?': leave
+  'designat(?:e|es|ing)': name
+  'disclos(?:e|es|ing)': show
+  'discontinu(?:e|es|ed|ing)': stop
+  'disseminat(?:e|es|ed|ing)': send
+  'during the period of': during
+  'effect modifications': make changes
+  'endeavor(?:ed|ing)?': try
+  'enumerat(?:e|es|ed|ing)': list
+  'equitable': fair
+  'evidenced': showed
+  'evident': clear
+  'exhibit(?:s|ed|ing)?': show
+  'expedit(?:e|es|ed|ing)': speed up
+  'expeditious': fast
+  'expeditiously': quickly
+  'expend(?:s|ed|ing)?': spend
+  'expertise': skill
+  'feasible': possible
+  'finaliz(?:e|es|ed|ing)': finish
+  'for a period of': for
+  'forfeit(?:s|ed|ing)?': lose
   'frequently': often
+  'furnish(?:es)?': give
   'furthermore': also
   'hence': so
+  'has a requirement for': needs
+  'have a requirement for': need
   'henceforth': from now on
-  'initiate(?:s|d)?': start
+  'impacted': affected
+  'in the amount of': for
+  'in view of the above': so
+  'in view of': because of
+  'inasmuch as': since
+  'inception': start
+  'indication': sign
+  'initiat(?:e|es|ed|ing)': start
   'insufficient': not enough
+  'interpose no objection': "don't object"
+  'is applicable to': applies to
+  'is in consonance with': agrees with
+  'is responsible for': handles
+  '(?:no|not) later than': by
+  'methodologies': methods
+  'methodology': method
   'moreover': also
+  'necessitated': needed
   'nevertheless': even so
   'notwithstanding': despite
   'numerous': many
+  'obligat(?:e|es|ed|ing)': require
   'obtain(?:s|ed)?': get
-  'possess(?:es|ed)?': have
+  'optimum': best
+  'pertaining to': about
+  'possess(?:es|ed|ing)?': have
+  'practicable': practical
+  'preclud(?:e|es|ed|ing)': prevent
+  'prioritiz(?:e|es|ed|ing)': rank
+  'procur(?:e|es|ed|ing)': get
+  'proficiency': skill
+  'promulgat(?:e|es|ed|ing)': issue
+  'provided that': if
+  'provides guidance for': guides
+  'purchas(?:e|es|ed|ing)': buy
   'regarding': about
+  'relocat(?:e|es|ed|ing)': move
   'remainder': rest
-  'reside(?:s|d)? in': is in
+  'remuneration': pay
+  'resid(?:e|es|ed|ing) in': is in
+  'resid(?:e|es|ed|ing)(?! in)': live
+  'solicit(?:s|ed|ing)?': ask for
+  'state-of-the-art': latest
   'subsequently': later
+  'substantial': large
+  'successfully complete': complete
+  'successfully completed': completed
   'sufficient': enough
+  'the aforementioned': those
   'therefore': so
   'thus': so
-  'transmit(?:s|ted)?': send
+  'time period': time
+  'transmit(?:s|ted|ting)?': send
   'upon': on
   'utili[sz]ation': use
+  'utilized': used
+  'viable': workable
   'whilst': while
+  'with reference to': about
+  'witnessed': saw
+tests:
+  - name: flags formal words
+    input: Commencing the audit necessitated two people, provided that they possess the expertise.
+    contains:
+      - "use 'start' instead of 'Commencing'"
+      - "use 'needed' instead of 'necessitated'"
+      - "use 'if' instead of 'provided that'"
+      - "use 'have' instead of 'possess'"
+      - "use 'skill' instead of 'expertise'"
+  - name: takes the longer of two swaps
+    input: In view of the above, addressees are requested to reply.
+    want: |
+      1:1:Humanizer.PlainWords:Plain word: use 'so' instead of 'In view of the above'.
+      1:23:Humanizer.PlainWords:Plain word: use 'please' instead of 'addressees are requested to'.
+  - name: leaves a compound alone
+    input: The page covers AI-assisted coding.
+    want: ''
+  - name: leaves everyday technical words alone
+    input: Ensure that the desired state is identical to the previous one, an order of magnitude faster.
+    want: ''

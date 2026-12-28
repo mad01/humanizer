@@ -1,7 +1,7 @@
 # humanizer-id: Humanizer.NegativeParallelism
 # humanizer-name: Negative parallelism
 # humanizer-category: language
-# humanizer-summary: "Not only ... but also" and "It's not just X; it's Y" framings.
+# humanizer-summary: "Not only ... but also", "It's not just X; it's Y" and "rather than simply X" framings.
 # humanizer-rationale: Overused rhetorical device; usually flattens to a single clause.
 # humanizer-before: It's not just about the beat; it's part of the aggression and atmosphere.
 # humanizer-after: The heavy beat adds to the aggressive tone.
@@ -21,3 +21,35 @@ tokens:
   - 'it is not about\b.{0,60}?\bit is about\b'
   - 'isn''?t just\b.{0,60}?\bit''?s\b'
   - 'no \w+(?: \w+)?, no \w+(?: \w+)?[,.]? ?just \w+'
+  - 'rather than (?:simply|merely|just)'
+  - 'not (?:simply|merely)'
+  # "More than a second" is a measure, not a contrast.
+  - 'more than (?:just )?an?(?! (?:few|couple|dozen|hundred|thousand|million|billion|quarter|third|half|second|minute|hour|day|week|month|year|decade|kilobyte|megabyte|gigabyte)\b) [^.!?;:]{1,60}[,;:.] it(?:[''’]s| is)'
+tests:
+  - name: flags the paired forms
+    input: |
+      It's not just about the beat; it's part of the atmosphere.
+
+      The tool is not only fast but also small.
+    contains:
+      - "It's not just about the beat; it's"
+      - "not only fast but also"
+  - name: flags the stock contrasts
+    input: |
+      It reads the file rather than simply trusting it. The check is not merely a formality.
+
+      Vale is more than a linter, it is a platform. This is more than a tool: it's a habit.
+    contains:
+      - "'rather than simply'"
+      - "'not merely'"
+      - "'more than a linter, it is'"
+      - "'more than a tool: it's'"
+  - name: leaves a plain negative alone
+    input: The tool is not fast. It does not start in a second.
+    want: ''
+  - name: leaves a plain rather than alone
+    input: Read the file rather than the cache. Use a map rather than a slice.
+    want: ''
+  - name: leaves a measure alone
+    input: When the delay is more than a second, it is logged. With more than a few retries, it is dropped.
+    want: ''

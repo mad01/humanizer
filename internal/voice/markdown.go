@@ -50,6 +50,13 @@ func ComputeMarkdown(text string) Profile {
 	return readMarkdown(text).profile()
 }
 
+// ReadWords counts the words a reader of a markdown document reads: the
+// prose, headings, lists, table cells and blockquotes, without frontmatter
+// and fenced code.
+func ReadWords(text string) int {
+	return readMarkdown(text).readWords
+}
+
 // markdownDoc is a markdown document split into its prose and its layout.
 type markdownDoc struct {
 	prose    string

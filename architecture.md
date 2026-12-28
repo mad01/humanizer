@@ -25,7 +25,7 @@ internal/rules/      vale integration: embed.go (pack embedding + cache
                      extraction), vale.go (subprocess run + JSON parsing),
                      metadata.go (rule metadata from YAML headers),
                      profile.go (the profile table and its limits),
-                     vale/styles/Humanizer/*.yml (57 rules),
+                     vale/styles/Humanizer/*.yml (62 rules),
                      vale/styles/STE/*.yml (6 rules; internal/glossary
                      generates a seventh, STE.Glossary)
 internal/narrative/  StoryScope narrative rubric: 30 discourse-level fiction
@@ -43,6 +43,8 @@ internal/rewrite/    Layer B watermark rewrite: prompt.go (BuildPrompt),
                      ollama/openai HTTP), rewrite.go (orchestration)
 internal/mcpserver/  server.go plus one tools_*.go file per tool group
 testdata/            ai_sample.md / human_sample.md fixtures
+evals/judge/         eval of the judge's verdicts on labeled passages
+evals/hitrate/       how often each span rule fires on human text
 ```
 
 `internal/rules`, `internal/voice`, `internal/scrub`, and `internal/rewrite`
@@ -62,7 +64,8 @@ CLI-only under the MCP sandbox.
 
 Span detection (`detect` / `humanizer_detect`): the text lands in
 `rules.Detect`. It calls `EnsurePack` to extract the embedded style pack
-to the cache directory if needed, writes the text to a temp file, and runs
+to the cache directory if needed, without the rules' test cases, writes the
+text to a temp file, and runs
 `vale --output=JSON --no-global --config=<config>` via `runVale`. The config
 is `<cache>/.vale.ini`. A run with a text-type profile (`message`, `blog`,
 `doc`, `pr`) uses `<cache>/.vale.<name>.ini` instead, which
