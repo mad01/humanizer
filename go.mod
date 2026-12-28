@@ -3,7 +3,7 @@ module github.com/mad01/humanizer
 go 1.27.5
 
 require (
-	github.com/mad01/thismoon v0.0.0-20261219192234-aeeedb50fcec
+	github.com/mad01/thismoon v0.1.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/text v0.45.0
