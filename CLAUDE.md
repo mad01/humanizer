@@ -24,6 +24,7 @@ humanizer/
     rewrite/         - Layer B watermark rewrite: prompt builder, candidate selection, hardened HTTP backends (ported from watermarks-remover, MIT)
   testdata/          - fixture files for tests (ai_sample.md, human_sample.md; layout/ holds two real blog posts for the markdown layout counts)
   evals/judge/       - judge eval: runner, labeled cases/, committed results/, README; runs/ is gitignored
+  mods/              - Claude Code mods, one plugin per folder, and the pi package file (see Mods)
   docs/adr/          - decision records for this repo (see Decision records)
   docs/releasing.md  - how releases are cut, signed and verified; the repo settings they need
   go.mod             - module github.com/mad01/humanizer; kit/ and buildinfo come from the github.com/mad01/thismoon module
@@ -149,6 +150,10 @@ The `mcp` subcommand starts a stdio server (`internal/mcpserver`, built on the [
 - **A metric message prints the value as a decimal.** ParagraphSentences counts with `formula: sentences`, and a `%s` in its message would read "7.00 sentences", so the message carries no number.
 - **The MCP sandbox roots are the consuming repo's.** The srt settings that gate `humanizer_detect_file` and the network (`~/.config/srt/humanizer.json`, which this repo's `recipes/humanizer/humanizer-mcp-sandbox.sh` hands to `srt-run`) are the consuming repo's, not this code; new runtime file or network needs require a settings change there.
 - **A directory scan needs directory reads in the settings.** `humanizer_scan_go` on a directory lists it with `ReadDir`, which the sandbox sees as `file-read-data` on the directory vnode, separate from the per-file extension allows. The settings must grant reads on the code-root directories themselves, not only on the file extensions inside them; without that a directory scan came back as zero files with no error. `goscan.Scan` now returns the root's read error (a permission error maps to the "not readable under the MCP sandbox" hint), so a missing allow is loud.
+
+## Mods
+
+`mods/humanizer-gate/` is a Claude Code mod with a pi face, listed in this repo's marketplace as `humanizer-gate@humanizer`. The rules for mods live in the skills repo: read its [mods/CLAUDE.md](https://github.com/mad01/skills/blob/main/mods/CLAUDE.md) and the two decision records it names before you change one. A mod has its own version in its `plugin.json`: raise it by hand when `hooks/`, `lib/`, `pi/` or `types/` changes, since release-please skips `mods/` and CI here does not check it.
 
 ## Decision records
 

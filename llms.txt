@@ -13,6 +13,10 @@ One Go module, `github.com/mad01/humanizer`, under the MIT license. The binary p
 - [Why](https://raw.githubusercontent.com/mad01/humanizer/main/why.md): the problem humanizer solves, why it is a tool of its own, and its non-goals
 - [Releasing](https://raw.githubusercontent.com/mad01/humanizer/main/docs/releasing.md): how a release is cut, what it carries, how to verify a download, and the repo settings the workflows need
 
+## Mods
+
+- [humanizer-gate](https://raw.githubusercontent.com/mad01/humanizer/main/mods/humanizer-gate/README.md): a Claude Code mod that runs detection on markdown writes, pull request bodies and commit messages, with its options and its pi version
+
 ## Skills
 
 - [humanizer](https://raw.githubusercontent.com/mad01/humanizer/main/skills/humanizer/SKILL.md): removes AI-writing tells from prose

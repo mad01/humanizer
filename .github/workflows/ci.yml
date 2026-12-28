@@ -106,19 +106,51 @@ jobs:
         run: make test-recipes
 
       # The claude CLI is not on the runner, so plain jq stands in for
-      # `claude plugin validate`: both manifests parse, and the marketplace
-      # lists the plugin under the name plugin.json gives it.
-      - name: Plugin manifests parse and agree on the name
+      # `claude plugin validate`: every manifest parses, each marketplace
+      # entry has the name its own plugin.json gives it, and the repo root and
+      # every mods/* folder have an entry.
+      - name: Plugin manifests parse and agree on the names
         run: |
-          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-            jq empty "$f" || { echo "::error file=${f}::${f} is not valid JSON"; exit 1; }
+          fail=0
+          err() { echo "::error file=$1::$2"; fail=1; }
+          market=.claude-plugin/marketplace.json
+          for f in "$market" .claude-plugin/plugin.json mods/package.json \
+            mods/*/.claude-plugin/plugin.json mods/*/hooks/hooks.json; do
+            jq -e . "$f" > /dev/null || err "$f" "${f} is missing or is not valid JSON"
           done
-          name=$(jq -r '.name' .claude-plugin/plugin.json)
-          listed=$(jq -r '.plugins[].name' .claude-plugin/marketplace.json)
-          if [ "$listed" != "$name" ]; then
-            echo "::error file=.claude-plugin/marketplace.json::marketplace.json lists '${listed}', plugin.json names '${name}'"
-            exit 1
-          fi
+          [ "$fail" -eq 0 ] || exit 1
+          while IFS=$'\t' read -r listed source; do
+            f="${source%/}/.claude-plugin/plugin.json"
+            f="${f#./}"
+            [ -f "$f" ] || { err "$market" "${listed} has source ${source}, and ${f} does not exist"; continue; }
+            name=$(jq -r '.name' "$f")
+            [ "$listed" = "$name" ] || err "$market" "marketplace.json lists '${listed}', ${f} names '${name}'"
+          done < <(jq -r '.plugins[] | [.name, .source] | @tsv' "$market")
+          for source in ./ ./mods/*/; do
+            jq -e --arg source "${source%/}" 'any(.plugins[]; (.source | rtrimstr("/")) == $source)' "$market" > /dev/null \
+              || err "$market" "no entry has the source ${source}"
+          done
+          exit "$fail"
+
+  mods:
+    name: Mod event check and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The tests import lib/*.ts straight into node, which strips the types
+      # without a build step from 23.6 on.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # The built-in guard mod, when seated, forwards these events past the
+      # user tier, so a mod's hook on one never runs.
+      - name: No mod hooks an event the built-in guard skips
+        run: node .github/scripts/mods-skipped-events.mjs
+
+      - name: Test
+        run: node --test mods/*/test/*.test.mjs
 
   # The one check the main ruleset requires. It needs every other job and
   # fails unless each of them succeeded, so a failed, cancelled or skipped
@@ -127,6 +159,7 @@ jobs:
     needs:
       - go
       - repo
+      - mods
     if: always()
     runs-on: ubuntu-latest
     steps:
