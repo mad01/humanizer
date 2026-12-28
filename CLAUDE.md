@@ -25,6 +25,7 @@ humanizer/
     facts/           - fact check of a rewrite: Compare lists the numbers, dates, URLs, code, quotes and names that went missing or were added (facts.go the comparison, document.go the text and the copy counts, markup.go code, URLs, titles and quotes, values.go numbers and dates, names.go names and identifiers); pure, no I/O
   testdata/          - fixture files for tests (ai_sample.md, human_sample.md; layout/ holds two real blog posts for the markdown layout counts)
   evals/judge/       - judge eval: runner, labeled cases/, committed results/, README; runs/ is gitignored
+  evals/hitrate/     - how often each vale span rule fires on human text: runner, committed results/ (tables only, no corpus text), README
   mods/              - Claude Code mods, one plugin per folder, and the pi package file (see Mods)
   docs/adr/          - decision records for this repo (see Decision records)
   docs/releasing.md  - how releases are cut, signed and verified; the repo settings they need
@@ -43,9 +44,9 @@ Run both for full coverage. Span rules catch specific phrasing tells; the statis
 
 ### Style pack
 
-The Humanizer style pack ships embedded in the binary under `internal/rules/vale/styles/Humanizer/`. It contains 57 rules. Most come from Wikipedia's "Signs of AI writing" and the fiction-prose tells surfaced by StoryScope (arXiv:2604.03136). The `clarity` category covers long sentences, long or dense paragraphs, plain words, and acronyms never spelled out. It is drawn from write-good, the Red Hat and Microsoft style guides, and Vale's Std and Voices packages:
+The Humanizer style pack ships embedded in the binary under `internal/rules/vale/styles/Humanizer/`. It contains 62 rules. Most come from Wikipedia's "Signs of AI writing" and the fiction-prose tells surfaced by StoryScope (arXiv:2604.03136). The `clarity` category covers long sentences, long or dense paragraphs, plain words, hidden verbs, noun stacks, double negatives, and acronyms never spelled out. It is drawn from write-good, the Red Hat and Microsoft style guides, and Vale's Std, Voices and PlainLanguage packages. The HiddenVerbs swaps and part of the PlainWords swaps are copied from PlainLanguage (MIT); its license is in `internal/rules/vale/NOTICE`, which extracts with the pack:
 
-AcronymFirstUse, AIVocabulary, AphoristicClosure, AssistantArtifacts, BoldOveruse, ChatGPTArtifacts, CitationArtifacts, ClosingRitualPhrases, CollaborativeArtifacts, ContractionAvoidance, CopulaAvoidance, CurlyQuotes, DashSubstitute, EmbodiedEmotionCliche, EmDashOveruse, EmojiDecoration, ExcessiveHedging, FalseBothSidesHedge, FalseConcession, FalseRanges, FalseVulnerability, FillerBoilerplate, FillerPhrases, FiveParagraphStructure, FormulaicChallenges, FragmentedHeader, GenericConclusion, HashtagStuffing, HyphenatedPairOveruse, InfomercialHooks, InlineHeaderList, KnowledgeCutoff, LetsConstructions, NarratorMoralizing, NegativeParallelism, NotabilityInflation, ParagraphLength, ParagraphReadingEase, ParticipialTailExtended, PassiveVoice, PersuasiveAuthority, PlainWords, PromotionalVocab, QuietAcceptanceEnding, RhetoricalTransitions, RuleOfThree, SentenceLength, SignificanceInflation, Signposting, StockSensoryImagery, SuperficialIng, Sycophancy, TailingNegation, TitleCaseHeadings, UnfilledPlaceholders, UTMParameters, VagueAttribution
+AcronymFirstUse, AIVocabulary, AphoristicClosure, AssistantArtifacts, BoldOveruse, ChatGPTArtifacts, CitationArtifacts, ClosingRitualPhrases, CollaborativeArtifacts, ContractionAvoidance, CopulaAvoidance, CurlyQuotes, DashSubstitute, DoubleNegative, EmbodiedEmotionCliche, EmDashOveruse, EmojiDecoration, ExcessiveHedging, FalseBothSidesHedge, FalseConcession, FalseRanges, FalseVulnerability, FillerBoilerplate, FillerPhrases, FiveParagraphStructure, FormulaicChallenges, FragmentedHeader, GenericConclusion, HashtagStuffing, HiddenVerbs, HyphenatedPairOveruse, ImportanceFlag, InfomercialHooks, InlineHeaderList, KnowledgeCutoff, LetsConstructions, NarratorMoralizing, NegativeParallelism, NotabilityInflation, NoTradeoffPromise, NounStack, ParagraphLength, ParagraphReadingEase, ParticipialTailExtended, PassiveVoice, PersuasiveAuthority, PlainWords, PromotionalVocab, QuietAcceptanceEnding, RhetoricalTransitions, RuleOfThree, SentenceLength, SignificanceInflation, Signposting, StockSensoryImagery, SuperficialIng, Sycophancy, TailingNegation, TitleCaseHeadings, UnfilledPlaceholders, UTMParameters, VagueAttribution
 
 Rule metadata (ID, category, severity, rationale, before/after examples) is parsed from `# humanizer-*` comment headers in each YAML file and served by both the CLI and the MCP tools.
 
@@ -97,9 +98,13 @@ Facts to know before you change one:
 
 1. Copy an existing `.yml` from `internal/rules/vale/styles/Humanizer/` (or `STE/`) as a template.
 2. Edit the rule, keeping the `# humanizer-*` comment block intact (used by `rules explain`). An STE rule also needs `# humanizer-profile` and category `ste`; the replay test runs it under its first profile.
-3. Run the tests: the metadata tests parse every YAML and catch malformed headers.
-4. Check that `vale` picks it up: `humanizer detect --rule Humanizer.YourRule testdata/ai_sample.md`
-5. Build and install: `make build && make install`
+3. Give a Humanizer or STE rule a `tests:` list, as the last key of the file: at least one case it must fire on and one it must stay silent on. `TestRuleCases` runs every such list through `vale test` and fails a rule without both. The rules from before this list existed have none yet. Syntax: [Vale's testing page](https://docs.vale.sh/topics/testing).
+4. Run the tests: the metadata tests parse every YAML and catch malformed headers.
+5. Measure the rule on human text: `go run ./evals/hitrate -files '^(hard-)?human-' evals/judge/cases`, and any older human text you have. `-hits Humanizer.YourRule` prints what it matched. A rule that fires on more than about one text in five is too wide: tighten it or drop it.
+6. Check that `vale` picks it up: `humanizer detect --rule Humanizer.YourRule testdata/ai_sample.md`
+7. Build and install: `make build && make install`
+
+The `tests:` lists stay in this repo: `extractTree` cuts them when it writes the pack to the cache, because a vale before 3.20 refuses a rule file with that key and then runs no rule at all.
 
 ## Build / install / test
 
@@ -115,7 +120,7 @@ make resign   # re-apply adhoc signature without rebuilding (macOS only)
 
 Binary installs to `~/code/bin/humanizer`. There is no config file; the only tunable is the vale pack cache directory (`HUMANIZER_CACHE_DIR`, falling back to `XDG_CACHE_HOME`, default `~/.cache/humanizer/vale`).
 
-The test suite includes metadata validation for every YAML header, a gate asserting every rule fires on its own before-example (skipped when vale is not installed), and concurrent-detection race checks. The text-type profile tests run every cap and every whole-text limit in the table at its limit and one step over it, and pin what the `blog` checks measure on the two posts in `testdata/layout/`. The STE tests add two task-brief fixtures under `testdata/ste/`: the clean brief must pass the procedure profile with and without the fixture glossary in `testdata/ste/repo/`, and the sloppy one must trip ProcedureSentenceLength. The glossary generator has table tests and a golden file over a fixture CONTEXT.md. The scope contract runs over a two-context fixture tree in `testdata/ste/scoped/`, both on the rendered rule and through vale. A separate test checks that vale accepts the rule merged from every fixture glossary.
+The test suite includes metadata validation for every YAML header, a gate asserting every rule fires on its own before-example, the `tests:` cases in the rule files (both skipped when vale is not installed), and concurrent-detection race checks. The text-type profile tests run every cap and every whole-text limit in the table at its limit and one step over it, and pin what the `blog` checks measure on the two posts in `testdata/layout/`. The STE tests add two task-brief fixtures under `testdata/ste/`: the clean brief must pass the procedure profile with and without the fixture glossary in `testdata/ste/repo/`, and the sloppy one must trip ProcedureSentenceLength. The glossary generator has table tests and a golden file over a fixture CONTEXT.md. The scope contract runs over a two-context fixture tree in `testdata/ste/scoped/`, both on the rendered rule and through vale. A separate test checks that vale accepts the rule merged from every fixture glossary.
 
 ## Commands
 
@@ -189,6 +194,7 @@ The `mcp` subcommand starts a stdio server (`internal/mcpserver`, built on the [
   - Exit code 1 means alerts, 2 means vale could not lint the text. 3.33.2 prints `{}` on stdout with exit code 2 as well, so `execVale` goes by the code and not by an empty stdout.
   - Vale reads the user-level config (`~/Library/Application Support/vale/.vale.ini` or `$XDG_CONFIG_HOME/vale/.vale.ini`) besides `--config`. `execVale` passes `--no-global` to keep it out.
   - Vale reports a paragraph-scoped `metric` alert on the paragraph's last line, not its first.
+  - A `sequence` rule goes by the part-of-speech tags. A capitalized word is tagged as a name, so NounStack misses a stack that opens a sentence. Vale before 3.19 ignores `min` on a token without a word, so NounStack writes its four nouns out. A failing `vale test` case prints the tags. `skip` on a token counts the words before that token, so it goes on the later one.
   - A paragraph-scoped `occurrence` alert (ParagraphLength) lands on the paragraph's first line instead. The two only agree when a paragraph is a single unwrapped line; in a hard-wrapped file, locate the paragraph by content, not by the reported line.
 - **A metric message prints the value as a decimal.** ParagraphSentences counts with `formula: sentences`, and a `%s` in its message would read "7.00 sentences", so the message carries no number.
 - **The MCP sandbox roots are the consuming repo's.** The srt settings that gate `humanizer_detect_file` and the network (`~/.config/srt/humanizer.json`, which this repo's `recipes/humanizer/humanizer-mcp-sandbox.sh` hands to `srt-run`) are the consuming repo's, not this code; new runtime file or network needs require a settings change there.

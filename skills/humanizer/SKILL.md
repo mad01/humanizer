@@ -36,7 +36,7 @@ Always start by calling the local `humanizer` MCP tools. They do the pattern det
 
 1. Call `humanizer_detect` on the input text. Returns a list of findings with `rule_id` (e.g. `Humanizer.Sycophancy`), `severity` (`suggestion|warning|error`), `line`, `match`, and a `message` that suggests the fix. Use `min_severity=error` when the input is long and you want only the highest-confidence tells first.
 2. Call `humanizer_detect_statistical` on the same text for whole-sample signals that span rules can't see: robotically uniform sentence length, low contraction rate, missing semicolons in long text, heading-heavy outline scaffolding, and anaphora (3+ consecutive sentences with the same opening word). It also flags **any em-dash in short text** (catches the single-dash Slack-draft case) as a house style rule. Most checks gate on a minimum sample size, so very short snippets return little. Run it alongside `humanizer_detect` for full coverage.
-   Findings in the `clarity` category (SentenceLength, ParagraphLength, ParagraphReadingEase, PlainWords, AcronymFirstUse) are readability fixes, not AI tells. Apply them when the goal is a clearer document; skip them when the user only asked for the AI-tell pass.
+   Findings in the `clarity` category (SentenceLength, ParagraphLength, ParagraphReadingEase, PlainWords, HiddenVerbs, NounStack, DoubleNegative, AcronymFirstUse) are readability fixes, not AI tells. Apply them when the goal is a clearer document; skip them when the user only asked for the AI-tell pass.
 3. If the user provided their own writing sample for voice matching, call `humanizer_voice_diff(draft=input_text, sample=user_sample)`. The returned deltas tell you which metrics to move: sentence length, contraction rate, em-dash density, hyphenated-pair rate, Flesch reading ease.
 4. If a finding is ambiguous, call `humanizer_rules_explain(rule_id)` for the rationale and a before/after example.
 5. Call `humanizer_lint` to catch invisible watermark carriers (zero-width and format Unicode, bidi overrides, tag characters, and exotic space homoglyphs) that the prose rules can't see. These often ride along in pasted or model-generated text. When it reports carriers, call `humanizer_fix(text)` and use its `cleaned_text` as the base you rewrite from (the default is non-intrusive; it strips invisibles and normalizes spaces without changing visible characters). For statistical (token-sampling) watermarks a scrub can't reach, `humanizer_rewrite(text, strength)` returns a rewrite prompt you then apply.
@@ -292,7 +292,7 @@ Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as
 
 ### 9. Negative Parallelisms and Tailing Negations
 
-**Problem:** Constructions like "Not only...but..." or "It's not just about..., it's..." are overused. So are clipped tailing-negation fragments such as "no guessing" or "no wasted motion" tacked onto the end of a sentence instead of written as a real clause.
+**Problem:** Constructions like "Not only...but..." or "It's not just about..., it's..." are overused. The stock contrasts "rather than simply", "not merely" and "is more than a tool, it's..." do the same job. So are clipped tailing-negation fragments such as "no guessing" or "no wasted motion" tacked onto the end of a sentence instead of written as a real clause.
 
 **Before:**
 > It's not just about the beat riding under the vocals; it's part of the aggression and atmosphere. It's not merely a song, it's a statement.
@@ -553,6 +553,71 @@ Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as
 > ## Performance
 >
 > When users hit a slow page, they leave.
+
+
+## CLEAR AND DIRECT PROSE
+
+### 30. Noun Stacks
+
+**Problem:** Four or more nouns in a row make the reader work out which one describes which. Open the stack up with "of", "for" or a verb.
+
+**Before:**
+> The run clears the vale style pack cache.
+
+**After:**
+> The run clears the cache for the vale styles.
+
+
+### 31. Hidden Verbs
+
+**Words to watch:** conduct an analysis of, make a decision, give consideration to, have an impact on, reach an agreement
+
+**Problem:** The action sits in a noun, and the verb in front of it says nothing.
+
+**Before:**
+> The team conducted an analysis of the logs and made a decision to roll back.
+
+**After:**
+> The team analyzed the logs and decided to roll back.
+
+
+### 32. Double Negatives
+
+**Words to watch:** not uncommon, not unlike, not without, cannot not
+
+**Problem:** The reader has to cancel one negative against the other. State the positive.
+
+**Before:**
+> Timeouts are not uncommon here.
+
+**After:**
+> Timeouts are common here.
+
+
+### 33. Importance Flags
+
+**Phrases to watch:** this matters because, the distinction matters, why this matters, here's why that matters
+
+**Problem:** The sentence says that a point matters before it says what happens. State the effect and drop the flag.
+
+**Before:**
+> The cache key holds the version. This matters because an old binary would read the new format.
+
+**After:**
+> The cache key holds the version, so an old binary never reads the new format.
+
+
+### 34. Promises Without a Tradeoff
+
+**Phrases to watch:** without sacrificing quality, without compromising on security
+
+**Problem:** Most changes cost something, and the phrase hides what. Name the cost, or give the number that shows there is none. Ask the user when the text doesn't say; never invent one.
+
+**Before:**
+> The new cache cuts response times without sacrificing accuracy.
+
+**After:**
+> The new cache cuts response times by half and can serve a result that is up to a minute old.
 
 ---
 

@@ -38,7 +38,8 @@ pack's own.
 - `--min-severity` (string, default `""`): filter findings below this level
   (`suggestion`, `warning`, `error`).
 - `--rule` (string list, default none, repeatable): restrict detection to
-  these rule IDs, e.g. `--rule Humanizer.AIVocabulary`. With
+  these rule IDs, e.g. `--rule Humanizer.AIVocabulary`. An unknown rule ID
+  is an error. With
   `--statistical`, an ID that is no statistical rule is an error, and so is
   a whole-text rule that the profile does not run.
 - `--profile` (string, default `""`, experimental): use the sentence and

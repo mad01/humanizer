@@ -53,7 +53,8 @@ func extractPack(destDir string) error {
 const packRoot = "vale"
 
 // extractTree copies the embedded tree under root into destDir, so
-// <root>/a/b lands at <destDir>/a/b. Unchanged files are left alone.
+// <root>/a/b lands at <destDir>/a/b, without the rules' test cases. Unchanged
+// files are left alone.
 func extractTree(root, destDir string) error {
 	return fs.WalkDir(valeFS, root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -71,8 +72,21 @@ func extractTree(root, destDir string) error {
 		if err != nil {
 			return fmt.Errorf("read embedded %s: %w", p, err)
 		}
-		return writeFileIfChanged(target, data)
+		return writeFileIfChanged(target, withoutTestCases(data))
 	})
+}
+
+// testCasesKey opens the `vale test` cases at the end of a rule file.
+const testCasesKey = "\ntests:\n"
+
+// withoutTestCases drops the `vale test` cases of a rule file. They check the
+// rule in this repo and do nothing in a run, and a vale before 3.20 refuses a
+// rule file that has them, which would stop every rule in the pack.
+func withoutTestCases(rule []byte) []byte {
+	if i := bytes.Index(rule, []byte(testCasesKey)); i >= 0 {
+		return rule[:i+1]
+	}
+	return rule
 }
 
 // writeFileIfChanged writes data to target unless target already holds it.

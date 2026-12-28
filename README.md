@@ -17,9 +17,9 @@ The watermark side (`lint`, `fix`, `rewrite`) is separate from the AI-writing de
 
 ### Style pack
 
-The Humanizer style pack ships embedded in the binary under `internal/rules/vale/styles/Humanizer/`. It contains 57 rules. Most come from Wikipedia's "Signs of AI writing" and the fiction-prose tells surfaced by StoryScope ([arXiv:2604.03136](https://arxiv.org/abs/2604.03136)). The `clarity` category covers long sentences, long or dense paragraphs, plain words, and acronyms never spelled out. It is drawn from write-good, the Red Hat and Microsoft style guides, and Vale's Std and Voices packages. ParagraphReadingEase scores per paragraph on vale 3.21 or newer; older builds score the whole document:
+The Humanizer style pack ships embedded in the binary under `internal/rules/vale/styles/Humanizer/`. It contains 62 rules. Most come from Wikipedia's "Signs of AI writing" and the fiction-prose tells surfaced by StoryScope ([arXiv:2604.03136](https://arxiv.org/abs/2604.03136)). The `clarity` category covers long sentences, long or dense paragraphs, plain words, hidden verbs, noun stacks, double negatives, and acronyms never spelled out. It is drawn from write-good, the Red Hat and Microsoft style guides, and Vale's Std and Voices packages. The HiddenVerbs swaps and part of the PlainWords swaps come from [PlainLanguage](https://github.com/vale-cli/PlainLanguage) (MIT; the license ships with the pack in `NOTICE`). ParagraphReadingEase scores per paragraph on vale 3.21 or newer; older builds score the whole document:
 
-AcronymFirstUse, AIVocabulary, AphoristicClosure, AssistantArtifacts, BoldOveruse, ChatGPTArtifacts, CitationArtifacts, ClosingRitualPhrases, CollaborativeArtifacts, ContractionAvoidance, CopulaAvoidance, CurlyQuotes, DashSubstitute, EmbodiedEmotionCliche, EmDashOveruse, EmojiDecoration, ExcessiveHedging, FalseBothSidesHedge, FalseConcession, FalseRanges, FalseVulnerability, FillerBoilerplate, FillerPhrases, FiveParagraphStructure, FormulaicChallenges, FragmentedHeader, GenericConclusion, HashtagStuffing, HyphenatedPairOveruse, InfomercialHooks, InlineHeaderList, KnowledgeCutoff, LetsConstructions, NarratorMoralizing, NegativeParallelism, NotabilityInflation, ParagraphLength, ParagraphReadingEase, ParticipialTailExtended, PassiveVoice, PersuasiveAuthority, PlainWords, PromotionalVocab, QuietAcceptanceEnding, RhetoricalTransitions, RuleOfThree, SentenceLength, SignificanceInflation, Signposting, StockSensoryImagery, SuperficialIng, Sycophancy, TailingNegation, TitleCaseHeadings, UnfilledPlaceholders, UTMParameters, VagueAttribution
+AcronymFirstUse, AIVocabulary, AphoristicClosure, AssistantArtifacts, BoldOveruse, ChatGPTArtifacts, CitationArtifacts, ClosingRitualPhrases, CollaborativeArtifacts, ContractionAvoidance, CopulaAvoidance, CurlyQuotes, DashSubstitute, DoubleNegative, EmbodiedEmotionCliche, EmDashOveruse, EmojiDecoration, ExcessiveHedging, FalseBothSidesHedge, FalseConcession, FalseRanges, FalseVulnerability, FillerBoilerplate, FillerPhrases, FiveParagraphStructure, FormulaicChallenges, FragmentedHeader, GenericConclusion, HashtagStuffing, HiddenVerbs, HyphenatedPairOveruse, ImportanceFlag, InfomercialHooks, InlineHeaderList, KnowledgeCutoff, LetsConstructions, NarratorMoralizing, NegativeParallelism, NotabilityInflation, NoTradeoffPromise, NounStack, ParagraphLength, ParagraphReadingEase, ParticipialTailExtended, PassiveVoice, PersuasiveAuthority, PlainWords, PromotionalVocab, QuietAcceptanceEnding, RhetoricalTransitions, RuleOfThree, SentenceLength, SignificanceInflation, Signposting, StockSensoryImagery, SuperficialIng, Sycophancy, TailingNegation, TitleCaseHeadings, UnfilledPlaceholders, UTMParameters, VagueAttribution
 
 Rule metadata (ID, category, severity, rationale, before/after examples) comes from `# humanizer-*` comment headers in each YAML file, served by both the CLI (`rules explain`) and the MCP tools.
 
@@ -206,7 +206,7 @@ Reads from stdin when you omit the file argument or pass `-`.
 | Flag | Description |
 |---|---|
 | `--min-severity` | Filter findings below this level: `suggestion`, `warning`, `error` |
-| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`). With `--statistical` it takes the ID of a statistical rule; any other ID is an error, and so is a whole-text rule the profile does not run |
+| `--rule` | Restrict to this rule ID (repeatable, e.g. `--rule Humanizer.AIVocabulary`). An unknown rule ID is an error. With `--statistical` it takes the ID of a statistical rule; any other ID is an error, and so is a whole-text rule the profile does not run |
 | `--profile` | Experimental: use the limits for this type of text (`message`, `blog`, `doc`, `pr`; see Text-type profiles above). With `--statistical` it adds the whole-text checks |
 | `--statistical` | Run statistical checks instead of vale span rules (sentence uniformity, contraction rate, anaphora) |
 | `--max-words` | Experimental: the word budget in place of the profile's own. Needs `--statistical --profile message` |
@@ -549,9 +549,11 @@ Module path: `github.com/mad01/humanizer`. The shared `kit/` and `buildinfo` pac
 
 1. Copy an existing `.yml` from `internal/rules/vale/styles/Humanizer/` as a template.
 2. Edit the rule, keeping the `# humanizer-*` comment block intact (used by `rules explain`).
-3. Run the tests: the metadata tests parse every YAML and catch malformed headers.
-4. Check that `vale` picks it up: `humanizer detect --rule Humanizer.YourRule testdata/ai_sample.md`
-5. Build and install: `make build && make install`
+3. Give the rule a `tests:` list, as the last key of the file, with a case it must fire on and a case it must leave alone. NounStack.yml has examples.
+4. Run the tests: the metadata tests parse every YAML and catch malformed headers, and the case test runs `vale test`.
+5. Measure the rule on human text with the [hit-rate runner](evals/hitrate/README.md). One that fires on more than about one text in five is too wide.
+6. Check that `vale` picks it up: `humanizer detect --rule Humanizer.YourRule testdata/ai_sample.md`
+7. Build and install: `make build && make install`
 
 **Change-and-see loop:**
 
@@ -574,7 +576,7 @@ make test
 # or: go test ./...
 ```
 
-The test suite includes metadata validation for every YAML header and concurrent-detection race checks.
+The test suite includes metadata validation for every YAML header, the cases in the rule files, and concurrent-detection race checks. The tests that need `vale` are skipped when it is not installed.
 
 ## Docs
 
