@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/mad01/humanizer/compare/v0.28.1...v0.29.0) (2026-12-29)
+
+
+### Features
+
+* add humanizer doctor ([#28](https://github.com/mad01/humanizer/issues/28)) ([ee1ce3b](https://github.com/mad01/humanizer/commit/ee1ce3b4116772d102756927364e5a80138ac144))
+
 ## [0.28.1](https://github.com/mad01/humanizer/compare/v0.28.0...v0.28.1) (2026-12-28)
 
 
