@@ -60,6 +60,14 @@ from the embedded copy, so deleting it is always safe.
 
 ## failure modes
 
+`{{.Bin}} doctor` checks for the local causes below: vale missing from PATH
+or not running, a style pack cache that cannot be written, and a judge
+backend that is set but cannot be used. It only reads: it extracts nothing
+and never calls the judge's provider. It exits 1 when a check fails. A cache
+that is missing or out of date, another vale version than the tested one, and
+a judge with no backend are notes, not failures. Run it from a shell: the MCP
+server's sandbox and environment can differ from yours.
+
 A profile is refused: each kind has its own command. `detect` takes the
 text-type profiles and `ste` takes `procedure` and `description`; the error
 names the command to use. `--max-words` (`max_words` over MCP) sets the word
@@ -77,7 +85,7 @@ restart the session.
 
 Detect fails while other tools work: the `vale` binary is missing from
 PATH. Detection is the only path that needs it. Confirm with
-`humanizer_status` (MCP) or `which vale`; install with
+`humanizer doctor` or `humanizer_status` (MCP); install with
 `mise use -g vale@3.33.2` or
 `go install github.com/vale-cli/vale/v3/cmd/vale@v3.33.2`. The style pack is
 tested with that version.
@@ -143,8 +151,8 @@ the MCP handshake. When they differ, restart the MCP host session.
 
 ## first moves
 
-1. `humanizer version -o json` (binary present, and which build)
-2. `humanizer_status` over MCP, or `which vale`, to confirm the detection engine
+1. `humanizer doctor` (vale, the style pack cache, the judge backend); `humanizer_status` over MCP covers vale when there is no shell
+2. `humanizer version -o json` (which build is installed)
 3. `echo "It is important to note that we delve deeper." | humanizer detect` end to end
 4. If MCP tools are missing: check the host's server registration, then reinstall and restart the session
 5. If the style pack looks corrupted: delete {{.StorePath}}; the next run re-extracts it

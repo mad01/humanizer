@@ -2,7 +2,7 @@
 
 > A CLI and a Model Context Protocol (MCP) server that flag AI-writing patterns in prose with an embedded vale style pack, profile a writer's voice, scrub invisible watermark characters, and list the facts a rewrite lost or added. Detection is deterministic and runs offline. It needs the vale binary on PATH and builds for macOS on Apple Silicon.
 
-One Go module, `github.com/mad01/humanizer`, under the MIT license. The binary prints its agent-facing docs with `humanizer docs`.
+One Go module, `github.com/mad01/humanizer`, under the MIT license. The binary prints its agent-facing docs with `humanizer docs` and checks its own setup with `humanizer doctor`.
 
 ## Docs
 
