@@ -56,24 +56,39 @@ const packRoot = "vale"
 // <root>/a/b lands at <destDir>/a/b, without the rules' test cases. Unchanged
 // files are left alone.
 func extractTree(root, destDir string) error {
+	return eachFile(root, func(rel string, data []byte) error {
+		return writeFileIfChanged(filepath.Join(destDir, rel), data)
+	})
+}
+
+// eachFile calls fn with every embedded file under root: its path relative to
+// root, and its content as extractTree writes it.
+func eachFile(root string, fn func(rel string, data []byte) error) error {
 	return fs.WalkDir(valeFS, root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
+		if err != nil || d.IsDir() {
 			return err
-		}
-		rel := strings.TrimPrefix(strings.TrimPrefix(p, root), "/")
-		target := filepath.Join(destDir, rel)
-		if d.IsDir() {
-			if err := os.MkdirAll(target, 0o755); err != nil {
-				return fmt.Errorf("mkdir %s: %w", target, err)
-			}
-			return nil
 		}
 		data, err := valeFS.ReadFile(p)
 		if err != nil {
 			return fmt.Errorf("read embedded %s: %w", p, err)
 		}
-		return writeFileIfChanged(target, withoutTestCases(data))
+		return fn(strings.TrimPrefix(p, root+"/"), withoutTestCases(data))
 	})
+}
+
+// StalePackFiles counts the files of the embedded pack that are missing from
+// destDir or differ there. EnsurePack rewrites exactly those on the next run;
+// this only reads.
+func StalePackFiles(destDir string) (stale, total int, err error) {
+	err = eachFile(packRoot, func(rel string, data []byte) error {
+		total++
+		existing, err := os.ReadFile(filepath.Join(destDir, rel))
+		if err != nil || !bytes.Equal(existing, data) {
+			stale++
+		}
+		return nil
+	})
+	return stale, total, err
 }
 
 // testCasesKey opens the `vale test` cases at the end of a rule file.

@@ -466,6 +466,16 @@ It can miss a fact. A name that only ever starts a sentence is found without its
 
 Exit codes: 0 nothing missing, 1 a fact is missing, 2 error. An added fact alone does not fail the check. Read it anyway, because an added number is an invented one until you know its source.
 
+### doctor
+
+Check that humanizer can run on this machine.
+
+```sh
+humanizer doctor
+```
+
+It prints one line per check: `vale` and its version, the style pack cache, and the judge backend. It only reads: it extracts nothing and never calls the judge's provider. Exit codes: 0 all checks passed, 1 a check failed. A judge with no backend is a note, not a failure. `humanizer docs` prints the operating doc with the fix for each failure.
+
 ### version
 
 Report which build is installed.

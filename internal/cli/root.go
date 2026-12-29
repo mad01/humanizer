@@ -19,6 +19,8 @@ Subcommands:
   profile  Compute a voice profile (sentence stats, punctuation density).
   rules    List or explain the supported detection rules.
   facts    List the hard facts a rewrite lost or added.
+  doctor   Check vale, the style pack cache and the judge backend.
+  docs     Print the operating doc.
   mcp      Start the MCP stdio server for Claude Code.
   version  Print the build this binary came from.
 

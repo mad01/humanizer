@@ -16,6 +16,7 @@ func Facts() agentdoc.Facts {
 		Bin:       "humanizer",
 		Purpose:   "deterministic AI-writing detection, voice profiling, and watermark scrubbing for prose",
 		StorePath: DefaultCacheDir,
+		HasDoctor: true,
 		MCPNote:   "Tools run inside this stdio process (no backing service); detection shells out to the vale binary on PATH, so on a detect error call humanizer_status first.",
 	}
 }

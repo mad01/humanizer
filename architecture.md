@@ -17,7 +17,8 @@ at all.
 cmd/humanizer/       entrypoint; delegates to internal/cli
 internal/cli/        cobra command tree: root, detect, judge, scan, profile,
                      rules, narrative, lint, fix, rewrite, facts, mcp, docs,
-                     version
+                     doctor, version
+internal/selfcheck/  the `humanizer doctor` checks, read-only
 internal/goscan/     Go source prose extraction: goscan.go (walk plus the
                      file filters), extract.go (one go/ast visitor per
                      extraction site), document.go (a file's blocks joined
@@ -158,7 +159,8 @@ takes a path rather than stdin, defaulting to the current directory),
 `profile [file]` (`--diff`, `--markdown`, `--json`), `rules list`
 (`--category`, `--json`), `rules explain <rule_id>`, `rules profiles`, and
 `narrative` (`--prompt`, `--json`). The CLI also has `lint`, `fix`, `rewrite`,
-`facts <before-file> <after-file>` (`--json`), `docs`, `mcp`, and `version [-o json]` (the bare version token, or the four-key
+`facts <before-file> <after-file>` (`--json`), `doctor` (read-only checks of
+vale, the style pack cache and the judge backend), `docs`, `mcp`, and `version [-o json]` (the bare version token, or the four-key
 build metadata object shared across the repo's components). All text commands
 read stdin when the file argument is omitted or `-`.
 
@@ -177,5 +179,5 @@ sandbox settings are the consuming repo's wiring
 not this code.
 
 Runtime dependency: `vale` must be on `$PATH` for span detection;
-`humanizer_status` reports whether it is installed. The statistical, voice,
+`humanizer doctor` and `humanizer_status` report whether it is installed. The statistical, voice,
 and rules-metadata paths work without it.
