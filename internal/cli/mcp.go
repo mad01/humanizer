@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/mad01/humanizer/internal/mcpserver"
-	"github.com/mad01/thismoon/buildinfo"
+	"github.com/mad01/moon-kit/buildinfo"
 )
 
 var mcpCmd = &cobra.Command{

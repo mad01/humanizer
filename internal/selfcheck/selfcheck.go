@@ -16,8 +16,8 @@ import (
 
 	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/humanizer/internal/rules"
-	"github.com/mad01/thismoon/kit/doctor"
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/doctor"
+	"github.com/mad01/moon-kit/llm"
 )
 
 // valeProbeTimeout bounds `vale --version`, so a vale that hangs fails the

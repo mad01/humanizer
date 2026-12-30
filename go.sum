@@ -9,8 +9,8 @@ github.com/google/jsonschema-go v0.4.4 h1:k03Le9wYXSzMRJZB4BoxSAKSj74rfP6iSLQpxA
 github.com/google/jsonschema-go v0.4.4/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9tgaYcxEYhJVE=
 github.com/inconshreveable/mousetrap v1.1.0 h1:wN+x4NVGpMsO7ErUn/mUI3vEoE6Jt13X2s0bqwp9tc8=
 github.com/inconshreveable/mousetrap v1.1.0/go.mod h1:vpF70FUmC8bwa3OWnCshd2FqLfsEA9PFc4w1p2J65bw=
-github.com/mad01/thismoon v0.1.0 h1:+vO5IYnkyonXLcQuq7bWt44EEPQNnVzVqGYqytQ8tTQ=
-github.com/mad01/thismoon v0.1.0/go.mod h1:6I2oHaULVCrepssrg4UNRyUb2CyduBMYHiF7hcZKaJc=
+github.com/mad01/moon-kit v0.1.0 h1:2Vl2b+zJ21d7qxnaoPEXNW9+0NuqV2tyiSnu2Eh//PA=
+github.com/mad01/moon-kit v0.1.0/go.mod h1:x69WCuVfX5n9gnst0OyeSFU37VxJ4Okwa1vCQQnG0SU=
 github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=
 github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
 github.com/modelcontextprotocol/go-sdk v1.9.1 h1:rNIV7/c0NLIZpknHmxmdQsl8APoJOUpH/L+vf0NChvI=

@@ -53,8 +53,8 @@ number.
 
 A job is one case on one arm at one rep, and a round is one try at a job.
 Reps count from 0, as the rows and traces name them. The jobs run as a
-`kit/evalbatch` batch, which keeps each round as a durable run of
-`kit/workflow` in the run directory's `state/`. The paid call is the
+`moon-kit/evalbatch` batch, which keeps each round as a durable run of
+`moon-kit/workflow` in the run directory's `state/`. The paid call is the
 round's one step: `judge.Run` with its contract retry, inside the retries
 of a transient provider failure. The step saves what the call returned the
 moment it lands: the verdict, the tokens, the latency, the served model and

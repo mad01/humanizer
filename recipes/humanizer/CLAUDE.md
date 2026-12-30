@@ -37,7 +37,7 @@ package `working_dir` therefore names the source cache
   `~/code/bin/srt-run ~/.config/srt/humanizer.json ~/code/bin/humanizer mcp`.
   The `vale` subprocess inherits the sandbox. Without the settings file srt
   exits 1 (fail closed). A test in `internal/cli` keeps the variable list in
-  step with kit/llm's `llm.ProviderEnv`.
+  step with moon-kit/llm's `llm.ProviderEnv`.
 - **`recipes/lib/provider-env.sh`** is a copy of thismoon's helper, so the
   wrapper needs no thismoon checkout. `recipes/lib/provider-env-test.sh`
   exercises it.

@@ -18,12 +18,12 @@ import (
 	"os"
 	"strings"
 
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/llm"
 )
 
 // Select resolves the judge's backend. name forces one (litellm,
 // openrouter, or claude); empty falls back to HUMANIZER_BACKEND and then
-// kit/llm's auto-detection, where a LiteLLM base URL wins over an
+// moon-kit/llm's auto-detection, where a LiteLLM base URL wins over an
 // OpenRouter key. model overrides the default model id; empty falls back
 // to HUMANIZER_MODEL. The claude CLI stays out of the auto order here: the
 // rubric and its confidence calibration were tuned on direct API calls,

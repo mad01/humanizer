@@ -22,7 +22,7 @@ set -eu
 # LITELLM_API_KEY and HUMANIZER_MODEL. humanizer selects the backend from
 # whichever is set, so generic var names only: the proxy host and token stay
 # in that gitignored file. A test in internal/cli keeps judge_vars in step
-# with kit/llm's llm.ProviderEnv.
+# with moon-kit/llm's llm.ProviderEnv.
 judge_vars="OPENROUTER_API_KEY LITELLM_BASE_URL LITELLM_API_KEY HUMANIZER_MODEL"
 # shellcheck source=../lib/provider-env.sh
 . "$(dirname "$(realpath "$0")")/../lib/provider-env.sh"

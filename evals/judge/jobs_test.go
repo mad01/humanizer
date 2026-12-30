@@ -17,10 +17,10 @@ import (
 	"time"
 
 	"github.com/mad01/humanizer/internal/judge"
-	"github.com/mad01/thismoon/kit/evalbatch"
-	"github.com/mad01/thismoon/kit/llm"
-	"github.com/mad01/thismoon/kit/progstatus"
-	"github.com/mad01/thismoon/kit/workflow"
+	"github.com/mad01/moon-kit/evalbatch"
+	"github.com/mad01/moon-kit/llm"
+	"github.com/mad01/moon-kit/progstatus"
+	"github.com/mad01/moon-kit/workflow"
 )
 
 // The fake backend's verdict and usage block, the same on every exchange.
@@ -804,7 +804,7 @@ func TestReportRendersBatchDir(t *testing.T) {
 }
 
 // TestJobID: a job's runs are named by its arm, case and rep, which is
-// how a rerun finds them. kit/evalbatch tests the id rule itself.
+// how a rerun finds them. moon-kit/evalbatch tests the id rule itself.
 func TestJobID(t *testing.T) {
 	j := job{arm: Arm{ID: "haiku55"}, c: Case{ID: "ai-slop-readme"}, rep: 0}
 	const round1 = "haiku55.ai-slop-readme.r0-d65318f570f46c35"

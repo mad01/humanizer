@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/buildinfo"
-	"github.com/mad01/thismoon/kit/cobratest"
+	"github.com/mad01/moon-kit/buildinfo"
+	"github.com/mad01/moon-kit/cobratest"
 )
 
 // setBuildInfo pins the linker-injected build metadata for one test. Get()

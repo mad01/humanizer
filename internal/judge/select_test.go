@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/llm"
 )
 
-// selectEnv is every variable Select and kit/llm consult. Tests pin all of
+// selectEnv is every variable Select and moon-kit/llm consult. Tests pin all of
 // them so the host environment cannot leak in.
 var selectEnv = []string{
 	"HUMANIZER_BACKEND", "HUMANIZER_MODEL",

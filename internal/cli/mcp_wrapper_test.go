@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/llm"
 )
 
 const (
@@ -15,7 +15,7 @@ const (
 	// through, in this repo's recipe.
 	mcpWrapperPath = "../../recipes/humanizer/humanizer-mcp-sandbox.sh"
 	// judgeModelEnv is the model override internal/judge reads on top of
-	// kit/llm's provider variables.
+	// moon-kit/llm's provider variables.
 	judgeModelEnv = "HUMANIZER_MODEL"
 )
 
@@ -24,7 +24,7 @@ const (
 var judgeVarsLine = regexp.MustCompile(`(?m)^judge_vars="([A-Z_ ]+)"$`)
 
 // TestMCPWrapperPullsJudgeEnv keeps recipes/humanizer/humanizer-mcp-sandbox.sh
-// in step with kit/llm: the wrapper must pull exactly the variables kit/llm
+// in step with moon-kit/llm: the wrapper must pull exactly the variables moon-kit/llm
 // reads plus the judge's model override, or humanizer_judge from an MCP client
 // finds no backend that a shell finds. Both the secrets pull and the sandbox
 // env allow-list must take that one list.

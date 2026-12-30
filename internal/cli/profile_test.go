@@ -13,7 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/mad01/humanizer/internal/mcpserver"
-	"github.com/mad01/thismoon/kit/cobratest"
+	"github.com/mad01/moon-kit/cobratest"
 )
 
 const (

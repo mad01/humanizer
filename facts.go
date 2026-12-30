@@ -1,6 +1,6 @@
 package humanizer
 
-import "github.com/mad01/thismoon/kit/agentdoc"
+import "github.com/mad01/moon-kit/agentdoc"
 
 // DefaultCacheDir is the style-pack extraction target when neither
 // HUMANIZER_CACHE_DIR nor XDG_CACHE_HOME is set. The leading ~ is expanded at

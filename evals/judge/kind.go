@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/llm"
 )
 
 // evalKind is one eval this command runs: what it asks, and how an answer

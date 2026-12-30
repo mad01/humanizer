@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/mad01/humanizer/internal/glossary"
-	"github.com/mad01/thismoon/kit/cobratest"
+	"github.com/mad01/moon-kit/cobratest"
 )
 
 const (

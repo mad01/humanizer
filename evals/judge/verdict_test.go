@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 
-	"github.com/mad01/thismoon/kit/progstatus"
+	"github.com/mad01/moon-kit/progstatus"
 )
 
 // runBatch and rerender run the shared runner on the verdict eval, which is
