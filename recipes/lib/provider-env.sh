@@ -3,7 +3,7 @@
 # needs no thismoon checkout. A fix to one copy belongs in both.
 # provider-env-test.sh next to this file exercises the helper, and
 # TestMCPWrapperPullsJudgeEnv in internal/cli keeps the variable list the
-# wrapper passes it in step with kit/llm's llm.ProviderEnv.
+# wrapper passes it in step with moon-kit/llm's llm.ProviderEnv.
 #
 # Sourced (not run) by humanizer/humanizer-mcp-sandbox.sh, the launcher that
 # hands the MCP server its provider credentials. It defines one function and

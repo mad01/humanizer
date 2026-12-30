@@ -12,7 +12,7 @@ import (
 	"github.com/mad01/humanizer/internal/goscan"
 	"github.com/mad01/humanizer/internal/judge"
 	"github.com/mad01/humanizer/internal/rules"
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/llm"
 )
 
 var (

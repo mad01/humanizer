@@ -14,9 +14,9 @@ import (
 	"testing"
 
 	"github.com/mad01/humanizer/internal/judge"
-	"github.com/mad01/thismoon/kit/evalbatch"
-	"github.com/mad01/thismoon/kit/llm"
-	"github.com/mad01/thismoon/kit/progstatus"
+	"github.com/mad01/moon-kit/evalbatch"
+	"github.com/mad01/moon-kit/llm"
+	"github.com/mad01/moon-kit/progstatus"
 )
 
 // clarityFake answers a passage with the reply whose key it holds, or with

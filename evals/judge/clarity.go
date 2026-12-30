@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/mad01/humanizer/internal/judge"
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/llm"
 )
 
 // clarityArm is the clarity eval's one default arm: the model the judge

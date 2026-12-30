@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/mad01/humanizer/internal/rules"
-	"github.com/mad01/thismoon/kit/doctor"
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/doctor"
+	"github.com/mad01/moon-kit/llm"
 )
 
 // sandbox gives the test an empty home, cache and judge environment, and a

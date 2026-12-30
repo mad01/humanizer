@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/mad01/humanizer"
-	"github.com/mad01/thismoon/kit/agentdoc"
+	"github.com/mad01/moon-kit/agentdoc"
 )
 
 // defaultValeTimeout bounds a single vale invocation. The MCP SDK does

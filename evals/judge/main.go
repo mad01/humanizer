@@ -33,9 +33,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mad01/thismoon/kit/evalbatch"
-	"github.com/mad01/thismoon/kit/llm"
-	"github.com/mad01/thismoon/kit/progstatus"
+	"github.com/mad01/moon-kit/evalbatch"
+	"github.com/mad01/moon-kit/llm"
+	"github.com/mad01/moon-kit/progstatus"
 )
 
 // runIDLayout names a run by when its first invocation started.
@@ -125,7 +125,7 @@ type runOptions struct {
 	dry        bool
 	report     string
 
-	// selectBackend builds a backend from kit/llm options; nil is
+	// selectBackend builds a backend from moon-kit/llm options; nil is
 	// llm.Select. Tests put a fake here, so no test calls a provider.
 	selectBackend func(llm.Options) (llm.Backend, error)
 }
@@ -185,7 +185,7 @@ func runKind[A any, R evalRow](
 var errInterrupted = errors.New("interrupted")
 
 // runKindBatch asks every (arm, case, rep) job of the selection and writes the
-// run directory. The jobs are a kit/evalbatch batch (jobs.go), so a rerun
+// run directory. The jobs are a moon-kit/evalbatch batch (jobs.go), so a rerun
 // into the same -out asks only the jobs that have not finished, and gives
 // each job that ended in an error row a new round, up to -max-rounds. One
 // process at a time works in a run directory: open locks it until the

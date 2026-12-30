@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mad01/thismoon/kit/llm"
+	"github.com/mad01/moon-kit/llm"
 )
 
 // ClarityKind names one kind of unclear spot. The names are part of the

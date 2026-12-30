@@ -566,7 +566,7 @@ The style pack extracts to `~/.cache/humanizer/vale` on first use. To override t
 | `internal/rewrite/` | Rewrite prompt builder, candidate selection, and the hardened HTTP backends. |
 | consuming repo's `~/.config/srt/humanizer.json` | srt settings for the MCP server's sandbox (machine-private wiring, kept beside the MCP registration). |
 
-Module path: `github.com/mad01/humanizer`. The shared `kit/` and `buildinfo` packages come from the `github.com/mad01/thismoon` module.
+Module path: `github.com/mad01/humanizer`. The shared packages, `buildinfo` among them, come from the [`github.com/mad01/moon-kit`](https://github.com/mad01/moon-kit) module.
 
 ## Develop
 

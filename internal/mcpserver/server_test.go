@@ -3,7 +3,7 @@ package mcpserver
 import (
 	"testing"
 
-	"github.com/mad01/thismoon/kit/mcptest"
+	"github.com/mad01/moon-kit/mcptest"
 )
 
 // TestToolAnnotations is the annotation gate: every registered tool must state
