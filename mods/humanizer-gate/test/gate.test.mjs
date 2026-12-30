@@ -7,6 +7,7 @@ import {
   HOLD_OPTIONS,
   basename,
   extractCommitMessage,
+  extractPullRequestBody,
   feedbackReason,
   holdQuestion,
   isProseFile,
@@ -218,6 +219,29 @@ describe('extractCommitMessage', () => {
     const command = ['git commit -m "feat: real" && cat > run.sh <<\'EOF\'', 'echo it is a testament', 'EOF'].join('\n')
     assert.equal(extractCommitMessage(command), 'feat: real')
   })
+})
+
+describe('extractPullRequestBody', () => {
+  const table = [
+    ['a quoted --body', 'gh pr create --title t --body "Adds a flag."', 'Adds a flag.'],
+    ['-b with single quotes', "gh pr edit 12 -b 'It'\\''s done.'", "It's done."],
+    ['--body=', 'gh pr create -t t --body="One."', 'One.'],
+    ['-R before pr', 'gh -R o/r pr edit 1 --body "Two."', 'Two.'],
+    ['a command substitution', 'URL=$(gh pr create -t t --body "Three.")', 'Three.'],
+    ['a variable before the command', 'GH_TOKEN=x gh pr new -t t -b "Four."', 'Four.'],
+    ['a heredoc on --body-file -', "gh pr create -t t --body-file - <<'EOF'\n## TL;DR\n\n- **A.** B && c.\nEOF", '## TL;DR\n\n- **A.** B && c.'],
+    ['a heredoc in --body', "gh pr create --body \"$(cat <<'EOF'\nFive.\nEOF\n)\"", 'Five.'],
+    ['a command split over lines', 'gh pr create \\\n  --title t \\\n  --body "Six."', 'Six.'],
+    ['every pull request in the command', 'gh pr edit 1 -b "One." && gh pr edit 2 -b "Two."', 'One.\n\nTwo.'],
+    ['a body file by path', 'gh pr create -t t --body-file "/tmp/body.md"', null],
+    ['no body', 'gh pr edit 12 --title "delve"', null],
+    ['another pr command', 'gh pr comment 12 --body "Hi."', null],
+    ['a mention in quotes', 'echo "gh pr create --body x"', null],
+    ['a script in a heredoc', "cat > x.sh <<'EOF'\ngh pr create --body \"no\"\nEOF", null],
+  ]
+  for (const [name, command, expected] of table) {
+    test(name, () => assert.equal(extractPullRequestBody(command), expected))
+  }
 })
 
 describe('summarizeFindings', () => {

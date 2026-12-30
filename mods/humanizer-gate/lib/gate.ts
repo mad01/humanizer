@@ -207,6 +207,21 @@ function heredocBody(segment: string): string | null {
   return null
 }
 
+// The text a segment hands its command: the heredoc when it has one, else
+// every quoted value of `flag` in order, joined with a blank line. Null when
+// there is nothing the gate can read.
+function segmentText(segment: string, flag: RegExp): string | null {
+  const heredoc = heredocBody(segment)
+  if (heredoc !== null) return heredoc.trim() === '' ? null : heredoc
+  const parts: string[] = []
+  for (const match of segment.matchAll(flag)) {
+    const text =
+      match[1] !== undefined ? unescapeDoubleQuoted(match[1]) : unescapeSingleQuoted(match[2] ?? '')
+    if (text.trim() !== '') parts.push(text)
+  }
+  return parts.length === 0 ? null : parts.join('\n\n')
+}
+
 /**
  * The message of the last `git commit` segment in a shell command, or null
  * when there is none or it carries no message the gate can read (a message
@@ -219,16 +234,30 @@ function heredocBody(segment: string): string | null {
 export function extractCommitMessage(command: string): string | null {
   const commits = splitSegments(command).filter(segment => COMMIT_SEGMENT.test(segment))
   const segment = commits[commits.length - 1]
-  if (segment === undefined) return null
-  const heredoc = heredocBody(segment)
-  if (heredoc !== null) return heredoc.trim() === '' ? null : heredoc
-  const parts: string[] = []
-  for (const match of segment.matchAll(MESSAGE_FLAG)) {
-    const text =
-      match[1] !== undefined ? unescapeDoubleQuoted(match[1]) : unescapeSingleQuoted(match[2] ?? '')
-    if (text.trim() !== '') parts.push(text)
-  }
-  return parts.length === 0 ? null : parts.join('\n\n')
+  return segment === undefined ? null : segmentText(segment, MESSAGE_FLAG)
+}
+
+// A segment whose command is `gh pr create` (alias `new`) or `gh pr edit`,
+// after any variable assignments and a `-R`/`--repo` flag. The command may
+// sit in a substitution, as in `URL=$(gh pr create ...)`.
+const PR_SEGMENT =
+  /^\s*(?:\w+=(?!["']?\$\()\S*\s+)*(?:\w+=["']?\$\(\s*)?gh(?:\s+(?:-R|--repo)(?:\s+|=)\S+)?\s+pr\s+(?:create|new|edit)\b/
+// `-b "..."`, `--body "..."` or `--body='...'`, quoted as MESSAGE_FLAG is.
+const BODY_FLAG = /(?:^|\s)(?:-b|--body)(?:\s*|=)(?:"((?:[^"\\]|\\[\s\S])*)"|'((?:[^']|'\\'')*)')/g
+
+/**
+ * The bodies of every `gh pr create` and `gh pr edit` segment in a shell
+ * command, joined with a blank line, or null when none carries a body the
+ * gate can read (`--body-file path`, an editor, a variable). Every segment
+ * counts, not only the last: each one publishes its own text. A heredoc wins
+ * inside a segment (`--body-file - <<'EOF'`, `--body "$(cat <<'EOF' ...)"`).
+ */
+export function extractPullRequestBody(command: string): string | null {
+  const bodies = splitSegments(command)
+    .filter(segment => PR_SEGMENT.test(segment))
+    .map(segment => segmentText(segment, BODY_FLAG))
+    .filter(body => body !== null)
+  return bodies.length === 0 ? null : bodies.join('\n\n')
 }
 
 /** One detect finding, as a feedback deny lists it. Line and column are 1-based; 0 when detect gave none. */

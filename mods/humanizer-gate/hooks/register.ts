@@ -8,6 +8,7 @@ import {
   HOLD_OPTIONS,
   basename,
   extractCommitMessage,
+  extractPullRequestBody,
   holdQuestion,
   isProseFile,
   judge,
@@ -200,6 +201,15 @@ export const register: Register = (on, options) => {
     const message = extractCommitMessage(e.command)
     if (bin === null || message === null) return next(e)
     const reason = await gate($, bin, config, message, 'commit message', config.holdOnCommitError)
+    return reason === null ? next(e) : { deny: reason }
+  }).catch(skipOnFailure)
+
+  // The same for a pull request body sent with the gh CLI.
+  on('tool.call', { tool: 'Bash', command: /\bgh\b[^|;&\n]*?\bpr\b/ }, async ($, e, next) => {
+    const bin = binary
+    const body = extractPullRequestBody(e.command)
+    if (bin === null || body === null) return next(e)
+    const reason = await gate($, bin, config, body, 'PR body', config.holdOnError)
     return reason === null ? next(e) : { deny: reason }
   }).catch(skipOnFailure)
 }
