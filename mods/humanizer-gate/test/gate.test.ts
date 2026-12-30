@@ -185,6 +185,19 @@ test('a commit message with a finding is denied once, errors included, and the s
   expect(world.sent).toEqual(['git commit -m "feat: it is a testament"'])
 })
 
+test('a gh pr create body is gated like the MCP body', async ($, on) => {
+  const world = seat(on)
+  await started($)
+  const command = 'gh pr create --title t --body "We delve into it."'
+  const first = await $.tool.call({ tool: 'Bash' as const, command })
+  expect(denyOf(first)).toMatch(/found 1 finding in the PR body/)
+  expect(denyOf(await $.tool.call({ tool: 'Bash' as const, command }))).toBeUndefined()
+  expect(world.sent).toEqual([command])
+  world.answer = 'Cancel'
+  const held = await $.tool.call({ tool: 'Bash' as const, command: 'gh pr edit 1 --body "It is a testament."' })
+  expect(denyOf(held)).toBe(CANCELLED)
+})
+
 test('a text denied in another session is checked again', async ($, on) => {
   const world = seat(on)
   await started($)
