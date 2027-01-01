@@ -111,6 +111,7 @@ The `tests:` lists stay in this repo: `extractTree` cuts them when it writes the
 ## Build / install / test
 
 ```bash
+make check    # build, test and lint: the gate
 make build    # produces ./humanizer binary
 make install  # build + cp to ~/code/bin/humanizer + adhoc codesign
 make test     # test-recipes, then go test ./...
@@ -119,6 +120,8 @@ make sandbox-verify  # the example srt settings still render from their access m
 make tidy     # go mod tidy
 make resign   # re-apply adhoc signature without rebuilding (macOS only)
 ```
+
+A change is done when `make check` passes after the last edit. Report its last lines and its exit code.
 
 Binary installs to `~/code/bin/humanizer`. There is no config file; the only tunable is the vale pack cache directory (`HUMANIZER_CACHE_DIR`, falling back to `XDG_CACHE_HOME`, default `~/.cache/humanizer/vale`).
 
