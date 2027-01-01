@@ -111,14 +111,15 @@ The `tests:` lists stay in this repo: `extractTree` cuts them when it writes the
 ## Build / install / test
 
 ```bash
-make check    # build, test and lint: the gate
+make check    # build, test, lint and llms: the gate
 make build    # produces ./humanizer binary
-make install  # build + cp to ~/code/bin/humanizer + adhoc codesign
+make install  # build + cp to ~/code/bin/humanizer + codesign (local signing identity, else adhoc)
 make test     # test-recipes, then go test ./...
 make test-recipes  # shell tests for the recipe helpers (recipes/*/*-test.sh)
 make sandbox-verify  # the example srt settings still render from their access manifest
+make llms     # llms.txt lists every doc and every link in it resolves
 make tidy     # go mod tidy
-make resign   # re-apply adhoc signature without rebuilding (macOS only)
+make resign   # sign again without rebuilding (macOS only)
 ```
 
 A change is done when `make check` passes after the last edit. Report its last lines and its exit code.
