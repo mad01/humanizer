@@ -1,6 +1,6 @@
 # humanizer
 
-![humanizer: finds the patterns that make prose read as AI-written. A pixel art robot in a false nose and moustache marks a line on a page.](docs/banner.png)
+![humanizer: finds the patterns that make prose read as AI-written. A hand-drawn style robot in a false nose and moustache marks a line on a page.](docs/banner.png)
 
 `humanizer` shells out to [vale](https://vale.sh) against a bundled Humanizer style pack to flag AI-writing patterns in text. It also computes quantitative voice profiles (sentence length distribution, punctuation densities, contraction rate, Flesch reading ease) and can diff two samples metric by metric. In markdown mode the profile also counts a post's layout (headings, list lines, table rows), so a draft's layout can be compared to a reference text of your choosing. Both the CLI and the MCP server are in this binary.
 
